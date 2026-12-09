@@ -1,14 +1,13 @@
 /*!
  * BD2 每日立绘 · 直接渲染进 DSH 会话区（spine，无 UI、背景透明）
- * 资源: https://jelosus2.github.io/BD2-L2D-Viewer/assets/spines/ (官方 spine 资源)
- * 渲染: @esotericsoftware/spine-player 4.1.55 (CDN)
+ * 资源: https://bd2l2dviewer.jelosus1.dev/ （上游 2026-12 迁到 Cloudflare Pages，manifest 驱动）
+ * 渲染: @esotericsoftware/spine-player 4.2.120（素材统一为 Spine 4.2.43）
  * 逻辑: 按本地日期选角色，每天 0 点轮换；只渲染角色本身，无按钮无菜单
  */
 (function () {
   'use strict';
-  // 角色表快照：BD2-L2D-Viewer @ 2026-11-19（character_list.ts），仅收录 Spine 4.1 导出、
-  // .skel/.atlas 双 206 验证通过的条目；Venaka「Cheers to Victory」(067203) 为 4.2.43 导出，
-  // 4.1 runtime 读不了，待双 runtime 方案落地后再补。
+  // 角色表快照：BD2-L2D-Viewer release 2026-12-03（data/standing-previews.json，213 个角色）。
+  // 运行时会从上游重新拉取清单覆盖（见 loadRoster），这里只是离线回退 + 首次启动的兜底。
   var CHARS = [
   ["000101", "Lathel", "Herb Tracker"],
   ["000102", "Lathel", "Lonely Survivor"],
@@ -63,6 +62,7 @@
   ["002406", "Diana", "Anti-dystopia"],
   ["003001", "Layla", "Anvil of Creation"],
   ["003101", "Elpis", "Hand of Salvation"],
+  ["003201", "Loen", "Last Hope"],
   ["003202", "Loen", "Track and Field Team"],
   ["003203", "Loen", "Celebrity Bunny"],
   ["003301", "Nebris", "Labyrinth Gatekeeper"],
@@ -73,10 +73,12 @@
   ["003402", "Morpeah", "Daydream Bunny"],
   ["003403", "Morpeah", "Apostle"],
   ["003501", "Sacred Justia", "Reclaimed Destiny"],
+  ["003502", "Sacred Justia", "Pure Santa"],
   ["003601", "Olivier", "Faithful Wings"],
   ["003602", "Olivier", "Apostle"],
   ["003603", "Olivier", "Fallen Wings"],
   ["003604", "Olivier", "Retired Legend"],
+  ["003694", "Olivier", "Magical Winter"],
   ["003701", "Blade", "Apostle"],
   ["003702", "Blade", "Onsen Swordfighter"],
   ["003703", "Blade", "Young Lady"],
@@ -170,6 +172,7 @@
   ["067104", "Granhildr", "Combat Medic"],
   ["067201", "Venaka", "DJ"],
   ["067202", "Venaka", "Wind Dancer"],
+  ["067203", "Venaka", "Cheers to Victory"],
   ["067301", "Levia", "Track and Field Captain"],
   ["067302", "Levia", "Night of Jealousy"],
   ["067303", "Levia", "Overheat"],
@@ -180,6 +183,7 @@
   ["067502", "Luvencia", "Deal Snatcher"],
   ["067503", "Luvencia", "Wild Dog"],
   ["067504", "Luvencia", "Ocean Vanguard"],
+  ["067592", "Luvencia", "Override Santa"],
   ["067601", "Wilhelmina", "Iron Monarch"],
   ["067603", "Wilhelmina", "Water Park Queen"],
   ["067604", "Wilhelmina", "Frozen Queen"],
@@ -187,12 +191,15 @@
   ["067702", "Granadair", "Queen of Gluttis"],
   ["067801", "Mamonir", "Night of Death"],
   ["067803", "Mamonir", "Miracle Marine"],
+  ["067804", "Mamonir", "Miracle Santa"],
   ["067901", "Aquila", "Savage Warrior"],
   ["067902", "Aquila", "Sealed Desires"],
   ["068001", "Valze", "Night of Betrayal"],
+  ["068002", "Valze", "Dominant Santa"],
   ["100101", "Gynt", "Lugo Hunter"],
   ["100201", "Fred", "Lugo Defense Force"],
   ["100301", "Lisianne", "Wandering Priest"],
+  ["100401", "Remnunt", "Combat Doctor"],
   ["100501", "Wiggle", "Bomb Fanatic"],
   ["100502", "Wiggle", "Bomb in the Hoodie"],
   ["100601", "Lucrezia", "Seductive Wings"],
@@ -209,19 +216,27 @@
   ["101501", "Kry", "Liberated Marauder"],
   ["101502", "Kry", "Violent Student"],
   ["101601", "Celia", "The Curse"],
+  ["103201", "Carlson", "The Mercenary Knight"],
   ["103301", "Lydia", "Apprentice Spearman"],
   ["103401", "Rigenette", "Little Hunter"],
   ["103501", "Beatrice", "The Mighty Warrior of the Tribe"],
   ["103601", "Maria", "Archmage"],
   ["103701", "Arines", "Priest of Vitality"]
   ];
-  // 渲染库多源加载：本地 dist 优先（同源零网络依赖），unpkg / jsdelivr 备用
+  // 渲染库多源加载：本地 dist 优先（同源零网络依赖），unpkg / jsdelivr 备用。
+  // 上游 2026-12 把素材全部重导为 Spine 4.2.43，4.1 runtime 读不了，必须跟 4.2 线。
+  var SPINE_VERSION = '4.2.120';
   var SPINE_CDNS = [
     '/assets/vendor/spine-player.min.js',
-    'https://unpkg.com/@esotericsoftware/spine-player@4.1.55/dist/iife/spine-player.min.js',
-    'https://cdn.jsdelivr.net/npm/@esotericsoftware/spine-player@4.1.55/dist/iife/spine-player.min.js'
+    'https://unpkg.com/@esotericsoftware/spine-player@' + SPINE_VERSION + '/dist/iife/spine-player.min.js',
+    'https://cdn.jsdelivr.net/npm/@esotericsoftware/spine-player@' + SPINE_VERSION + '/dist/iife/spine-player.min.js'
   ];
-  var ASSET_BASE = 'https://jelosus2.github.io/BD2-L2D-Viewer/assets/spines/';
+  // 上游站点 2026-12-04 迁到 Cloudflare Pages（GitHub Pages 只剩跳转页），素材改为
+  // manifest 驱动：data/prototype/<id>.json → scene → media（skel/atlas 带 revision 前缀）。
+  var SITE = 'https://bd2l2dviewer.jelosus1.dev/';
+  var ROSTER_URL = SITE + 'data/standing-previews.json';
+  var ROSTER_KEY = 'bd2-roster-v2';
+  var ROSTER_TTL = 7 * 24 * 60 * 60 * 1000;
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
   var state = { container: null, player: null, char: null, obs: null, loaded: false, cam: null, bounds: null, anims: null, animIdx: 0, zoomed: false, clickTimer: null, suppressClick: false, drag: null };
@@ -238,7 +253,86 @@
     h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0;
     h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0;
     h ^= h >>> 16;
-    return (h >>> 0) % CHARS.length;
+    return (h >>> 0) % ROSTER.length;
+  }
+
+  // ---- 角色清单：优先用上次从上游拉到的版本，回退内置快照 ----
+  var ROSTER = CHARS;
+
+  // 上游清单条目 → [id, 角色名, 服装名]
+  function rosterFromIndex(idx) {
+    var items = (idx && idx.items) || [];
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it || it.kind !== 'character' || !it.id) continue;
+      var label = it.label || it.id;
+      var cut = label.indexOf(': ');
+      out.push(cut > 0 ? [it.id, label.slice(0, cut), label.slice(cut + 2)] : [it.id, label, '']);
+    }
+    out.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+    return out;
+  }
+
+  function loadRoster() {
+    try {
+      var raw = window.localStorage && localStorage.getItem(ROSTER_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && o.items && o.items.length) {
+          if (Date.now() - (o.ts || 0) > ROSTER_TTL) refreshRoster();
+          return o.items;
+        }
+      }
+    } catch (e) {}
+    refreshRoster();
+    return CHARS;
+  }
+
+  // 后台刷新：只写缓存，下次页面加载生效（避免当天角色中途跳变）
+  function refreshRoster() {
+    fetchJSON(ROSTER_URL).then(function (idx) {
+      var items = rosterFromIndex(idx);
+      if (!items.length) return;
+      try {
+        localStorage.setItem(ROSTER_KEY, JSON.stringify({ ts: Date.now(), items: items }));
+      } catch (e) {}
+    }).catch(function () {});
+  }
+
+  function absUrl(u) {
+    return /^https?:/i.test(u) ? u : SITE + String(u).replace(/^\//, '');
+  }
+
+  function fetchJSON(url) {
+    return fetch(url, { credentials: 'omit' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
+      return r.json();
+    });
+  }
+
+  // 解析某个角色当天的 standing 场景 → spine 素材地址 + 解析缩放
+  function resolveModel(id) {
+    return fetchJSON(SITE + 'data/prototype/' + id + '.json').then(function (cat) {
+      var item = cat && cat.items && cat.items[0];
+      var opts = (item && item.options) || [];
+      var opt = null;
+      for (var i = 0; i < opts.length; i++) if (opts[i].id === 'standing') opt = opts[i];
+      if (!opt) opt = opts[0];
+      if (!opt || !opt.sceneUrl) throw new Error('catalog 里没有可用场景: ' + id);
+      return fetchJSON(absUrl(opt.sceneUrl));
+    }).then(function (scene) {
+      var media = (scene && scene.media) || {};
+      var ent = media.standing || media[Object.keys(media)[0]];
+      if (!ent || !ent.skeleton || !ent.atlas) throw new Error('场景里没有 spine 素材: ' + id);
+      return {
+        skel: absUrl(ent.skeleton.url),
+        atlas: absUrl(ent.atlas.url),
+        version: ent.version || '',
+        // 上游把模型按 1/100 导出，场景用 parseScale 声明解析缩放
+        scale: ent.parseScale > 0 ? ent.parseScale : 1
+      };
+    });
   }
 
   var STYLE = [
@@ -464,7 +558,7 @@
     menu.appendChild(secC);
     var listC = document.createElement('div');
     listC.className = 'bd2-list';
-    CHARS.forEach(function (ch) {
+    ROSTER.forEach(function (ch) {
       var b = document.createElement('button');
       b.textContent = (ch[1] || ch[0]) + (ch[2] ? ' · ' + ch[2] : '');
       if (ch[0] === state.char[0]) b.classList.add('active');
@@ -519,118 +613,135 @@
 
     var spine = window.spine;
     if (!spine || !spine.SpinePlayer) { spin.remove(); showMsg('spine-player 库加载失败'); return; }
-    var skelUrl = ASSET_BASE + c[0] + '/char' + c[0] + '.skel';
-    var atlasUrl = ASSET_BASE + c[0] + '/char' + c[0] + '.atlas';
-    var p;
-    try {
-      p = new spine.SpinePlayer(container, {
-        showControls: false,
-        binaryUrl: skelUrl,
-        atlasUrl: atlasUrl,
-        skin: 'default',
-        // 透明背景：用 8 位 hex（RGBA，alpha=0），'transparent' 字面量不被 spine 颜色解析器识别会回退成黑色
-        backgroundColor: '#00000000',
-        showLoading: false,
-        premultipliedAlpha: false,
-        alpha: true,
-        preserveDrawingBuffer: true
-      });
-    } catch (e) {
+
+    // 先走上游 manifest 解析出真实素材地址（路径带 revision），再建播放器
+    setStatus('解析角色资源…');
+    resolveModel(c[0]).then(function (m) {
+      if (state.char !== c || !state.container) return;   // 期间已切到别的角色
+      startPlayer(m);
+    }).catch(function (e) {
       spin.remove();
-      showMsg('SpinePlayer 初始化失败: ' + errDetail(e));
-      return;
-    }
-    // 独立绝对超时（不依赖轮询）：25s 未就绪必报错
-    var absTimer = setTimeout(function () {
-      if (!state.loaded) {
+      showMsg('角色资源解析失败: ' + errDetail(e));
+    });
+
+    function startPlayer(m) {
+      if (m.version && !/^4\.2\./.test(m.version)) {
         spin.remove();
-        showMsg('加载超时（25s）\n' + skelUrl + '\n请检查网络后刷新');
+        showMsg('素材版本不匹配（' + m.version + '），当前 runtime 只支持 Spine 4.2');
+        return;
       }
-    }, 25000);
-    // 等待加载完成（轮询 skeleton 就绪，不依赖事件名）
-    var tries = 0;
-    setStatus('下载角色资源…（首次约 2-5 秒）');
-    var iv = setInterval(function () {
+      var p;
       try {
-        if (p.skeleton && p.skeleton.data && p.skeleton.data.animations && p.skeleton.data.animations.length) {
-          clearInterval(iv);
-          clearTimeout(absTimer);
+        p = new spine.SpinePlayer(container, {
+          showControls: false,
+          binaryUrl: m.skel,
+          atlasUrl: m.atlas,
+          scale: m.scale,
+          skin: 'default',
+          // 透明背景：用 8 位 hex（RGBA，alpha=0），'transparent' 字面量不被 spine 颜色解析器识别会回退成黑色
+          backgroundColor: '#00000000',
+          showLoading: false,
+          premultipliedAlpha: false,
+          alpha: true,
+          preserveDrawingBuffer: true
+        });
+      } catch (e) {
+        spin.remove();
+        showMsg('SpinePlayer 初始化失败: ' + errDetail(e));
+        return;
+      }
+      // 独立绝对超时（不依赖轮询）：25s 未就绪必报错
+      var absTimer = setTimeout(function () {
+        if (!state.loaded) {
           spin.remove();
-          state.loaded = true;
-          // 固定包围盒：在 setAnimation 之前（setup pose）算一次并存起来，
-          // 之后所有适配都用这个固定值 —— 动画帧 pose 变化不会导致高度飘忽
-          try {
-            var V2 = window.spine && window.spine.Vector2;
-            if (V2) {
-              var off = new V2(), size = new V2();
-              p.skeleton.getBounds(off, size);
-              if (size.x > 0 && size.y > 0) {
-                state.bounds = { x: off.x, y: off.y, w: size.x, h: size.y };
-              }
-            }
-          } catch (e) {}
-          var anims = p.skeleton.data.animations;
-          state.anims = anims.map(function (a) { return a.name; });
-          state.animIdx = 0;
-          var name = state.anims.some(function (n) { return n === 'idle'; }) ? 'idle' : state.anims[0];
-          state.animIdx = state.anims.indexOf(name);
-          p.setAnimation(name, true);
-          // 确保播放：SpinePlayer 加载完成后可能自动 pause，延迟再 play 一次
-          setTimeout(function () { try { p.play && p.play(); } catch (e) {} }, 200);
-          // 等动画应用后再一次性设置相机，避免被动画自带 viewport 覆盖
-          setTimeout(function () { applyViewport(p); }, 60);
-          // 单击切换动作（延迟 260ms 区分双击）；双击放大/恢复；拖拽移动面板
-          state.container.style.cursor = 'pointer';
-          state.container.onclick = function (ev) {
-            if (ev.target.closest && ev.target.closest('.bd2-menu')) return;  // 菜单内点击不切换
-            if (state.suppressClick) return;  // 刚拖拽结束 → 忽略这次 click
-            if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; return; }  // 双击的第二次点击 → 交给 dblclick
-            state.clickTimer = setTimeout(function () {
-              state.clickTimer = null;
-              if (!state.anims || !state.anims.length || !state.player) return;
-              state.animIdx = (state.animIdx + 1) % state.anims.length;
-              var nm = state.anims[state.animIdx];
-              try {
-                state.player.setAnimation(nm, true);
-                state.player.play && state.player.play();
-                showAnimName(nm);
-              } catch (e) {
-                showAnimName('切换失败: ' + (e && e.message));
-              }
-            }, 260);
-          };
-          state.container.ondblclick = function (ev) {
-            if (ev.target.closest && ev.target.closest('.bd2-menu')) return;
-            if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; }
-            toggleZoom();
-          };
-          // 拖拽移动：mousedown 记录起点，window 上跟踪 move/up
-          state.container.onmousedown = function (ev) {
-            if (ev.target.closest && ev.target.closest('.bd2-menu')) return;
-            if (ev.button !== 0) return;
-            var rect = state.container.getBoundingClientRect();
-            state.drag = {
-              startX: ev.clientX,
-              startY: ev.clientY,
-              origLeft: rect.left,
-              origTop: rect.top,
-              moved: false
-            };
-            // 拖拽时收起悬停菜单
-            var m = state.container.querySelector('.bd2-menu');
-            if (m) m.remove();
-            state.container.style.cursor = 'grabbing';
-            ev.preventDefault();
-          };
-          // 悬停显示动作/角色菜单
-          state.container.onmouseenter = showMenus;
-          state.container.onmouseleave = scheduleHide;
-        } else if (++tries % 20 === 0) {
-          setStatus('下载角色资源…（' + Math.round(tries / 10) + 's）');
+          showMsg('加载超时（25s）\n' + m.skel + '\n请检查网络后刷新');
         }
-      } catch (e) {}
-    }, 100);
-    state.player = p;
+      }, 25000);
+      // 等待加载完成（轮询 skeleton 就绪，不依赖事件名）
+      var tries = 0;
+      setStatus('下载角色资源…（首次约 2-5 秒）');
+      var iv = setInterval(function () {
+        try {
+          if (p.skeleton && p.skeleton.data && p.skeleton.data.animations && p.skeleton.data.animations.length) {
+            clearInterval(iv);
+            clearTimeout(absTimer);
+            spin.remove();
+            state.loaded = true;
+            // 固定包围盒：在 setAnimation 之前（setup pose）算一次并存起来，
+            // 之后所有适配都用这个固定值 —— 动画帧 pose 变化不会导致高度飘忽
+            try {
+              var V2 = window.spine && window.spine.Vector2;
+              if (V2) {
+                var off = new V2(), size = new V2();
+                p.skeleton.getBounds(off, size);
+                if (size.x > 0 && size.y > 0) {
+                  state.bounds = { x: off.x, y: off.y, w: size.x, h: size.y };
+                }
+              }
+            } catch (e) {}
+            var anims = p.skeleton.data.animations;
+            state.anims = anims.map(function (a) { return a.name; });
+            state.animIdx = 0;
+            var name = state.anims.some(function (n) { return n === 'idle'; }) ? 'idle' : state.anims[0];
+            state.animIdx = state.anims.indexOf(name);
+            p.setAnimation(name, true);
+            // 确保播放：SpinePlayer 加载完成后可能自动 pause，延迟再 play 一次
+            setTimeout(function () { try { p.play && p.play(); } catch (e) {} }, 200);
+            // 等动画应用后再一次性设置相机，避免被动画自带 viewport 覆盖
+            setTimeout(function () { applyViewport(p); }, 60);
+            // 单击切换动作（延迟 260ms 区分双击）；双击放大/恢复；拖拽移动面板
+            state.container.style.cursor = 'pointer';
+            state.container.onclick = function (ev) {
+              if (ev.target.closest && ev.target.closest('.bd2-menu')) return;  // 菜单内点击不切换
+              if (state.suppressClick) return;  // 刚拖拽结束 → 忽略这次 click
+              if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; return; }  // 双击的第二次点击 → 交给 dblclick
+              state.clickTimer = setTimeout(function () {
+                state.clickTimer = null;
+                if (!state.anims || !state.anims.length || !state.player) return;
+                state.animIdx = (state.animIdx + 1) % state.anims.length;
+                var nm = state.anims[state.animIdx];
+                try {
+                  state.player.setAnimation(nm, true);
+                  state.player.play && state.player.play();
+                  showAnimName(nm);
+                } catch (e) {
+                  showAnimName('切换失败: ' + (e && e.message));
+                }
+              }, 260);
+            };
+            state.container.ondblclick = function (ev) {
+              if (ev.target.closest && ev.target.closest('.bd2-menu')) return;
+              if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; }
+              toggleZoom();
+            };
+            // 拖拽移动：mousedown 记录起点，window 上跟踪 move/up
+            state.container.onmousedown = function (ev) {
+              if (ev.target.closest && ev.target.closest('.bd2-menu')) return;
+              if (ev.button !== 0) return;
+              var rect = state.container.getBoundingClientRect();
+              state.drag = {
+                startX: ev.clientX,
+                startY: ev.clientY,
+                origLeft: rect.left,
+                origTop: rect.top,
+                moved: false
+              };
+              // 拖拽时收起悬停菜单
+              var m = state.container.querySelector('.bd2-menu');
+              if (m) m.remove();
+              state.container.style.cursor = 'grabbing';
+              ev.preventDefault();
+            };
+            // 悬停显示动作/角色菜单
+            state.container.onmouseenter = showMenus;
+            state.container.onmouseleave = scheduleHide;
+          } else if (++tries % 20 === 0) {
+            setStatus('下载角色资源…（' + Math.round(tries / 10) + 's）');
+          }
+        } catch (e) {}
+      }, 100);
+      state.player = p;
+    }
   }
 
   function mount() {
@@ -645,8 +756,9 @@
     obs.observe(container);
 
     state.container = container; state.obs = obs;
+    ROSTER = loadRoster();
     var cidx = pickIndex();
-    state.char = (CHARS[cidx] || CHARS[0] || null);
+    state.char = (ROSTER[cidx] || ROSTER[0] || null);
     setStatus('加载渲染库…');
     loadSpineLib()
       .then(function () {
@@ -670,7 +782,7 @@
     var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
     setTimeout(function () {
       ensureMounted();
-      var c = CHARS[pickIndex()];
+      var c = ROSTER[pickIndex()];
       if (state.container && state.char && c[0] !== state.char[0]) {
         state.char = c;
         if (window.spine && window.spine.SpinePlayer) renderChar(c);
@@ -737,6 +849,15 @@
     }
     scheduleNext();
   }
+
+  // 自检/调试钩子：devtools 与 node 测试可直接调用（只读，不影响渲染）
+  window.__bd2 = {
+    site: SITE,
+    runtime: SPINE_VERSION,
+    roster: function () { return ROSTER; },
+    pickIndex: pickIndex,
+    resolveModel: resolveModel
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

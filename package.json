@@ -1,6 +1,6 @@
 {
   "name": "dsh-live2d-assistant",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "BD2 Live2D assistant for the DeepSeek Harness Web GUI — a daily-rotating anime character rendered in the corner, with hover menus, action switching, and double-click zoom.",
   "type": "module",
   "main": "lib/index.js",
@@ -14,5 +14,8 @@
       "patch": "./cordis.patch.yml"
     }
   },
-  "license": "MIT"
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
 }
