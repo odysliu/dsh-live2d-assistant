@@ -1,12 +1,43 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { Writable } from 'node:stream'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url))
+// 本地快照目录在模块加载时读取，所以先造好 fixture 再 import 插件
+const OFFLINE_ROOT = mkdtempSync(join(tmpdir(), 'bd2-offline-'))
+process.env.BD2_OFFLINE_DIR = OFFLINE_ROOT
+
+const RELEASE = 'r1'
+const CHAR = '000101'
+const SKEL_BYTES = Buffer.from('FAKE-SPINE-BINARY-0123456789')
+const ATLAS_TEXT = 'char000101.png\nsize:2048,1024\n'
+
+function seedStore(root, { complete = true, dropAtlas = false } = {}) {
+  mkdirSync(join(root, RELEASE, CHAR), { recursive: true })
+  writeFileSync(join(root, RELEASE, CHAR, 'char000101.skel'), SKEL_BYTES)
+  if (!dropAtlas) writeFileSync(join(root, RELEASE, CHAR, 'char000101.atlas'), ATLAS_TEXT)
+  writeFileSync(join(root, 'latest.json'), JSON.stringify({
+    schemaVersion: 1,
+    releaseId: RELEASE,
+    complete,
+    characters: [{
+      id: CHAR,
+      name: 'Test',
+      costume: 'Fixture',
+      version: '4.2.43',
+      parseScale: 0.01,
+      skel: `/assets/offline/${RELEASE}/${CHAR}/char000101.skel`,
+      atlas: `/assets/offline/${RELEASE}/${CHAR}/char000101.atlas`
+    }]
+  }))
+}
+
+seedStore(OFFLINE_ROOT)
+
 const plugin = await import(new URL('../lib/index.js', import.meta.url).href)
 
-/** 挂载插件，收集路由与 index tap（不需要真实 webServer）。 */
 function mountPlugin() {
   const routes = new Map()
   let tap
@@ -19,54 +50,66 @@ function mountPlugin() {
   return { routes, tap }
 }
 
-function call(handler, method = 'GET') {
-  const out = { status: 0, headers: {}, body: '' }
-  const res = {
-    writeHead(status, headers) { out.status = status; out.headers = headers ?? {} },
-    end(body) { if (body !== undefined) out.body = body }
-  }
-  handler({ method }, res)
-  return out
+/** 真实 Writable 桩：既能接 res.end(body)，也能接 createReadStream().pipe(res)。 */
+function call(handler, method = 'GET', url = '/assets/bd2-avatar.js') {
+  return new Promise((resolve, reject) => {
+    const out = { status: 0, headers: {}, body: '' }
+    const chunks = []
+    const timer = setTimeout(() => reject(new Error(`no response for ${method} ${url}`)), 2000)
+    const res = new Writable({
+      write(chunk, _enc, cb) { chunks.push(Buffer.from(chunk)); cb() }
+    })
+    res.writeHead = (status, headers) => { out.status = status; out.headers = headers ?? {} }
+    res.on('finish', () => {
+      clearTimeout(timer)
+      out.body = Buffer.concat(chunks).toString('utf8')
+      resolve(out)
+    })
+    res.on('error', (e) => { clearTimeout(timer); reject(e) })
+    handler({ method, url }, res)
+  })
 }
 
 const { routes, tap } = mountPlugin()
+const offline = routes.get('/assets/offline')
 
-test('serves the current client script with no-cache', () => {
-  const local = readFileSync(`${ROOT}assets/bd2-avatar.js`, 'utf8')
-  const res = call(routes.get('/assets/bd2-avatar.js'))
+test('serves the current client script with no-cache', async () => {
+  const local = readFileSync(new URL('../assets/bd2-avatar.js', import.meta.url), 'utf8')
+  const res = await call(routes.get('/assets/bd2-avatar.js'))
   assert.equal(res.status, 200)
   assert.equal(res.headers['content-type'], 'text/javascript; charset=utf-8')
   assert.equal(res.headers['cache-control'], 'no-cache')
   assert.equal(res.body, local, '路由必须返回磁盘上的当前内容（不做启动快照）')
-  assert.equal(call(routes.get('/assets/bd2-avatar.js'), 'POST').status, 405)
-  assert.equal(call(routes.get('/assets/bd2-avatar.js'), 'HEAD').body, '')
+  assert.equal((await call(routes.get('/assets/bd2-avatar.js'), 'POST')).status, 405)
+  assert.equal((await call(routes.get('/assets/bd2-avatar.js'), 'HEAD')).body, '')
 })
 
-test('serves the bundled spine 4.2 runtime', () => {
-  const res = call(routes.get('/assets/vendor/spine-player.min.js'))
+test('serves the bundled spine 4.2 runtime', async () => {
+  const res = await call(routes.get('/assets/vendor/spine-player.min.js'))
   assert.equal(res.status, 200)
   assert.ok(res.body.length > 240_000 && res.body.length < 300_000, `unexpected runtime size ${res.body.length}`)
   assert.ok(res.body.includes('SpinePlayer'), 'runtime 必须是 spine-player IIFE')
 })
 
-test('injects the client script into index.html exactly once', () => {
+test('injects the client script into index.html exactly once', async () => {
   const html = tap('<html><body><div id="app"></div></body></html>')
   assert.ok(html.includes('<script src="/assets/bd2-avatar.js"></script>'))
   assert.equal(tap(html), html, 'index tap 必须幂等')
 })
 
-test('client script targets the new upstream site and 4.2 runtime', () => {
-  const src = readFileSync(`${ROOT}assets/bd2-avatar.js`, 'utf8')
+test('client script targets the new upstream site and 4.2 runtime', async () => {
+  const src = readFileSync(new URL('../assets/bd2-avatar.js', import.meta.url), 'utf8')
   assert.ok(src.includes("var SITE = 'https://bd2l2dviewer.jelosus1.dev/'"), '站点常量缺失')
   assert.ok(src.includes("var SPINE_VERSION = '4.2.120'"), 'runtime 版本未升级')
   assert.ok(!src.includes('jelosus2.github.io'), '不能再用已 404 的 GitHub Pages 路径')
   assert.ok(!src.includes('4.1.55'), '不能残留 4.1 runtime 引用')
   assert.ok(src.includes('resolveModel'), 'manifest 解析入口缺失')
+  assert.ok(src.includes('loadLocalManifest'), '本地快照优先逻辑缺失')
   assert.ok(src.includes('window.__bd2'), '自检钩子缺失')
 })
 
-test('character snapshot is sorted, unique and non-trivial', () => {
-  const src = readFileSync(`${ROOT}assets/bd2-avatar.js`, 'utf8')
+test('character snapshot is sorted, unique and non-trivial', async () => {
+  const src = readFileSync(new URL('../assets/bd2-avatar.js', import.meta.url), 'utf8')
   const rows = [...src.matchAll(/^ {2}\["(\d{6})", "([^"]*)", "([^"]*)"\],?$/gm)].map(m => m[1])
   assert.ok(rows.length >= 200, `snapshot too small: ${rows.length}`)
   assert.equal(new Set(rows).size, rows.length, '角色 id 不能重复')
@@ -74,12 +117,70 @@ test('character snapshot is sorted, unique and non-trivial', () => {
   assert.ok(!rows.includes('001103'), '已下架的 001103 不应出现')
 })
 
-test('service worker caches the new host with a versioned cache', () => {
-  const sw = readFileSync(`${ROOT}assets/sw.js`, 'utf8')
+test('service worker caches the new host with a versioned cache', async () => {
+  const sw = readFileSync(new URL('../assets/sw.js', import.meta.url), 'utf8')
   assert.ok(sw.includes("'bd2-assets-v2'"))
   assert.ok(sw.includes("'bd2l2dviewer.jelosus1.dev'"))
   assert.ok(sw.includes('/assets/spine/'))
   assert.ok(sw.includes('/data/'))
   assert.ok(!sw.includes('jelosus2.github.io'), 'SW 不应继续拦截旧域名')
-  assert.equal(call(routes.get('/sw.js')).status, 200)
+  assert.equal((await call(routes.get('/sw.js'))).status, 200)
+})
+
+test('offline route serves snapshot files with immutable caching', async () => {
+  assert.ok(offline, '缺少 /assets/offline prefix 路由')
+  const res = await call(offline, 'GET', `/assets/offline/${RELEASE}/${CHAR}/char000101.skel`)
+  assert.equal(res.status, 200)
+  assert.equal(res.headers['content-type'], 'application/octet-stream')
+  assert.equal(res.headers['content-length'], SKEL_BYTES.length)
+  assert.match(res.headers['cache-control'], /immutable/)
+
+  const atlas = await call(offline, 'GET', `/assets/offline/${RELEASE}/${CHAR}/char000101.atlas`)
+  assert.equal(atlas.headers['content-type'], 'text/plain; charset=utf-8')
+
+  const latest = await call(offline, 'GET', '/assets/offline/latest.json')
+  assert.equal(latest.headers['cache-control'], 'no-cache', 'latest.json 会被覆盖，不能长缓存')
+
+  assert.equal((await call(offline, 'HEAD', `/assets/offline/${RELEASE}/${CHAR}/char000101.skel`)).body, '')
+  assert.equal((await call(offline, 'POST', '/assets/offline/latest.json')).status, 405)
+})
+
+test('offline route rejects traversal, dotfiles and missing files', async () => {
+  assert.equal((await call(offline, 'GET', `/assets/offline/${RELEASE}/%2e%2e%2f%2e%2e%2fetc%2fpasswd`)).status, 404)
+  assert.equal((await call(offline, 'GET', '/assets/offline/.sync-state.json')).status, 404)
+  assert.equal((await call(offline, 'GET', `/assets/offline/${RELEASE}/${CHAR}/nope.skel`)).status, 404)
+  assert.equal((await call(offline, 'GET', `/assets/offline/${RELEASE}`)).status, 404, '目录不应当成文件返回')
+})
+
+test('offlineStatus detects a usable snapshot and its absence', async () => {
+  const status = plugin.offlineStatus(OFFLINE_ROOT)
+  assert.equal(status.ready, true)
+  assert.equal(status.releaseId, RELEASE)
+  assert.equal(status.characters, 1)
+
+  const empty = mkdtempSync(join(tmpdir(), 'bd2-empty-'))
+  assert.equal(plugin.offlineStatus(empty).ready, false)
+
+  const broken = mkdtempSync(join(tmpdir(), 'bd2-broken-'))
+  seedStore(broken, { dropAtlas: true })
+  assert.deepEqual(plugin.offlineStatus(broken).reason, 'missing-file')
+})
+
+test('ensureOfflineStore spawns a background sync only when needed and not recently attempted', async () => {
+  const empty = mkdtempSync(join(tmpdir(), 'bd2-sync-'))
+  const calls = []
+  const fakeSpawn = (...args) => { calls.push(args); return { unref() {} } }
+
+  const first = plugin.ensureOfflineStore(empty, { spawnSync: fakeSpawn, now: 1_000_000 })
+  assert.equal(first.started, true)
+  assert.equal(calls.length, 1)
+  assert.ok(calls[0][1].includes('--out'), '必须把目标目录传给同步脚本')
+
+  const second = plugin.ensureOfflineStore(empty, { spawnSync: fakeSpawn, now: 1_000_000 + 60_000 })
+  assert.equal(second.skipped, 'recent', '6 小时内不重复拉起')
+  assert.equal(calls.length, 1)
+
+  const ready = plugin.ensureOfflineStore(OFFLINE_ROOT, { spawnSync: fakeSpawn, now: 9_999_999 })
+  assert.equal(ready.ready, true)
+  assert.equal(calls.length, 1, '已有完整快照时不应拉起同步')
 })

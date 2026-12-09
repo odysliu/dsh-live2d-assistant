@@ -9,7 +9,8 @@
 - 🎬 **动作切换**：单击角色循环切换动画
 - 🔍 **双击放大**：双击角色放大（不超过输入框上边缘），再双击恢复
 - 🧊 **透明背景**：角色直接浮在页面上，与 GUI 融为一体
-- ⚡ **本地缓存**：Service Worker 缓存角色资源（素材路径内容寻址，可长期缓存），切换/刷新不再走网络
+- 💾 **本地全量快照**：启动时检查本地快照，缺了在后台补齐并逐文件 sha256 校验；之后切换角色只读本地磁盘，上游再重构也不影响
+- ⚡ **离线兜底**：Service Worker 只作为上游素材的加速层，本地快照才是可用性保证
 
 ## 安装
 
@@ -31,6 +32,22 @@ dsh plugin --profile web add dsh-live2d-assistant
 - 上游从 2026-11 起把模型统一重导为 **Spine 4.2.43**（`parseScale = 0.01`）；4.1 runtime 无法解析 4.2 二进制，本插件因此升到 4.2 线。
 - 角色清单：内置快照（release 2026-12-03，213 个）作为离线兜底；运行时每 7 天从 `data/standing-previews.json` 刷新一次，新角色无需改代码。
 
+## 离线快照（本地，不入库）
+
+213 个角色的 skel/atlas/png 共 **451MB**（639 个文件），放在 `assets/offline/`，已在 `.gitignore` 里排除：体积大且上游每次发版路径全变，入 git 会让历史无界膨胀（每版再 +450MB）。
+
+- 启动检查：`dsh web` 挂载插件时读 `assets/offline/latest.json`，逐个 stat 每个角色的 skel/atlas；完整就直接用，缺文件/不完整才在后台拉起 `scripts/sync-assets.mjs`（失败 6 小时内不重试）
+- 同步脚本：按上游 manifest 解析 → 下载 → 用 manifest 里的 `sha256` + `bytes` 逐文件校验 → 写 `<release>/manifest.json` 和 `latest.json`
+- 服务方式：插件注册 `/assets/offline` 前缀路由直接从磁盘发（`latest.json` 用 `no-cache`，其余带 release 号可按 immutable 长缓存）
+- 客户端：先读 `/assets/offline/latest.json`，命中就完全走本地；缺的角色再回源上游并交给 SW 缓存
+
+```bash
+npm run sync:assets                 # 手动同步/校验（已存在且哈希一致的文件会跳过）
+node scripts/sync-assets.mjs --verify-only   # 只校验，不下载
+```
+
+换机器或清空目录后，启动会自动补一份（约 451MB，首次较慢）。
+
 ## 自检
 
 ```bash
@@ -38,7 +55,7 @@ dsh plugin --profile web add dsh-live2d-assistant
 curl -s http://127.0.0.1:3080/assets/bd2-avatar.js | head -c 80
 ```
 
-浏览器 devtools 里可用 `window.__bd2` 检查状态：`__bd2.roster().length`、`__bd2.resolveModel('000101')`。
+浏览器 devtools 里可用 `window.__bd2` 检查状态：`__bd2.roster().length`、`__bd2.local()`（本地快照）、`__bd2.resolveModel('000101')`（`source` 会是 `local` 或 `remote`）。
 
 ## License
 

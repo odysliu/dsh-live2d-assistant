@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+import { test } from 'node:test'
+
+const SRC = readFileSync(new URL('../assets/bd2-avatar.js', import.meta.url), 'utf8')
+
+const LOCAL_MANIFEST = {
+  schemaVersion: 1,
+  releaseId: 'r1',
+  complete: true,
+  characters: [{
+    id: '000101',
+    name: 'Lathel',
+    costume: 'Herb Tracker',
+    version: '4.2.43',
+    parseScale: 0.01,
+    skel: '/assets/offline/r1/000101/char000101.skel',
+    atlas: '/assets/offline/r1/000101/char000101.atlas'
+  }]
+}
+
+const CDN_CATALOG = {
+  items: [{ id: '009999', options: [{ id: 'standing', sceneUrl: 'data/prototype/abc/scenes/009999-standing.json' }] }]
+}
+const CDN_SCENE = {
+  media: {
+    standing: {
+      version: '4.2.43',
+      parseScale: 0.01,
+      skeleton: { url: 'assets/spine/prototype/abc/009999/char009999.skel' },
+      atlas: { url: 'assets/spine/prototype/abc/009999/char009999.atlas' }
+    }
+  }
+}
+
+/** 在 vm 里跑客户端脚本（readyState=loading → 不触发 boot），并统计上游请求。 */
+function loadClient() {
+  const hits = []
+  const noop = () => {}
+  const ctx = {
+    console,
+    URL,
+    Response,
+    Promise,
+    Math,
+    Date,
+    JSON,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    fetch: async (url) => {
+      hits.push(String(url))
+      if (String(url).endsWith('/assets/offline/latest.json')) return new Response(JSON.stringify(LOCAL_MANIFEST))
+      if (String(url).includes('data/prototype/009999.json')) return new Response(JSON.stringify(CDN_CATALOG))
+      if (String(url).includes('scenes/009999-standing.json')) return new Response(JSON.stringify(CDN_SCENE))
+      return new Response('not found', { status: 404 })
+    },
+    document: {
+      readyState: 'loading',
+      addEventListener: noop,
+      createElement: () => ({ style: {}, className: '', appendChild: noop, remove: noop }),
+      head: { appendChild: noop },
+      body: null
+    },
+    navigator: {},
+    localStorage: {
+      _s: new Map(),
+      getItem(k) { return this._s.has(k) ? this._s.get(k) : null },
+      setItem(k, v) { this._s.set(k, String(v)) }
+    },
+    addEventListener: noop
+  }
+  ctx.window = ctx
+  vm.createContext(ctx)
+  vm.runInContext(SRC, ctx, { filename: 'bd2-avatar.js' })
+  return { bd2: ctx.__bd2, hits }
+}
+
+test('local snapshot wins over the CDN', async () => {
+  const { bd2, hits } = loadClient()
+  assert.equal(bd2.roster().length, 213)
+
+  const local = await bd2.loadLocalManifest()
+  assert.equal(local.releaseId, 'r1')
+  assert.equal(local.byId['000101'].name, 'Lathel')
+
+  hits.length = 0
+  const model = await bd2.resolveModel('000101')
+  assert.equal(model.source, 'local')
+  assert.equal(model.skel, '/assets/offline/r1/000101/char000101.skel')
+  assert.equal(model.atlas, '/assets/offline/r1/000101/char000101.atlas')
+  assert.equal(model.scale, 0.01)
+  assert.deepEqual(hits, [], '本地命中时不应再访问上游')
+
+  hits.length = 0
+  const remote = await bd2.resolveModel('009999')
+  assert.equal(remote.source, 'remote')
+  assert.match(remote.skel, /^https:\/\/bd2l2dviewer\.jelosus1\.dev\/assets\/spine\//)
+  assert.equal(remote.scale, 0.01)
+  assert.equal(hits.length, 2, '缺失时回源：catalog + scene 两次请求')
+})
+
+test('missing local manifest degrades to the CDN without breaking', async () => {
+  const { bd2 } = loadClient()
+  // 直接调用 resolveModel（未 loadLocalManifest）→ 走上游
+  const model = await bd2.resolveModel('009999')
+  assert.equal(model.source, 'remote')
+  assert.equal(bd2.local(), null)
+})

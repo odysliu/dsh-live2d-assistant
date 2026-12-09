@@ -234,6 +234,9 @@
   // 上游站点 2026-12-04 迁到 Cloudflare Pages（GitHub Pages 只剩跳转页），素材改为
   // manifest 驱动：data/prototype/<id>.json → scene → media（skel/atlas 带 revision 前缀）。
   var SITE = 'https://bd2l2dviewer.jelosus1.dev/';
+  // 插件自带的本地全量快照（scripts/sync-assets.mjs 产出，由 host 端 prefix 路由提供）
+  var OFFLINE_PREFIX = '/assets/offline/';
+  var LOCAL = null;
   var ROSTER_URL = SITE + 'data/standing-previews.json';
   var ROSTER_KEY = 'bd2-roster-v2';
   var ROSTER_TTL = 7 * 24 * 60 * 60 * 1000;
@@ -311,8 +314,32 @@
     });
   }
 
+  // 读本地快照指针；没有就当没有（回源上游）
+  function loadLocalManifest() {
+    return fetchJSON(OFFLINE_PREFIX + 'latest.json').then(function (m) {
+      var byId = {};
+      (m && m.characters || []).forEach(function (c) { if (c && c.id) byId[c.id] = c; });
+      LOCAL = { releaseId: m.releaseId, complete: m.complete !== false, byId: byId };
+      return LOCAL;
+    }).catch(function () {
+      LOCAL = null;
+      return null;
+    });
+  }
+
   // 解析某个角色当天的 standing 场景 → spine 素材地址 + 解析缩放
   function resolveModel(id) {
+    var local = LOCAL && LOCAL.byId[id];
+    if (local && local.skel && local.atlas) {
+      // 本地快照优先：同源、已校验、离线可用
+      return Promise.resolve({
+        skel: local.skel,
+        atlas: local.atlas,
+        version: local.version || '',
+        scale: local.parseScale > 0 ? local.parseScale : 1,
+        source: 'local'
+      });
+    }
     return fetchJSON(SITE + 'data/prototype/' + id + '.json').then(function (cat) {
       var item = cat && cat.items && cat.items[0];
       var opts = (item && item.options) || [];
@@ -330,7 +357,8 @@
         atlas: absUrl(ent.atlas.url),
         version: ent.version || '',
         // 上游把模型按 1/100 导出，场景用 parseScale 声明解析缩放
-        scale: ent.parseScale > 0 ? ent.parseScale : 1
+        scale: ent.parseScale > 0 ? ent.parseScale : 1,
+        source: 'remote'
       };
     });
   }
@@ -760,7 +788,7 @@
     var cidx = pickIndex();
     state.char = (ROSTER[cidx] || ROSTER[0] || null);
     setStatus('加载渲染库…');
-    loadSpineLib()
+    Promise.all([loadSpineLib(), loadLocalManifest()])
       .then(function () {
         if (!state.char) { showMsg('角色数据缺失，请刷新页面'); return; }
         try { renderChar(state.char); }
@@ -855,6 +883,8 @@
     site: SITE,
     runtime: SPINE_VERSION,
     roster: function () { return ROSTER; },
+    local: function () { return LOCAL; },
+    loadLocalManifest: loadLocalManifest,
     pickIndex: pickIndex,
     resolveModel: resolveModel
   };

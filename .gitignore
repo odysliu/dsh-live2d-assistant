@@ -1,2 +1,5 @@
 node_modules/
 *.tgz
+
+# 全量离线素材（体积大，是否入库另行决定）
+assets/offline/
