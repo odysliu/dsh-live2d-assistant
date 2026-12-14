@@ -501,6 +501,24 @@
   }
 
   // 双击放大/恢复：最大高度不超过输入框上边缘
+  // 默认尺寸也跟随角色比例：高度 68vh（上限 640），宽度按比例推，再收口到 [200, 360]
+  // 这样窄立绘不会被塞进 320 宽的面板里两侧留白，宽角色也不会被压扁
+  function layoutPanel() {
+    var c = state.container;
+    if (!c || state.zoomed) return;
+    var ba = charAspect();
+    var vh = window.innerHeight;
+    var h = Math.min(Math.max(360, vh * 0.68), 640);
+    var maxW = Math.min(360, window.innerWidth - 40);
+    var w = Math.round(h / ba);
+    if (w > maxW) { w = maxW; h = Math.round(w * ba); }
+    else if (w < 200) { w = 200; h = Math.round(w * ba); }
+    if (h > vh - 40) { h = vh - 40; w = Math.round(h / ba); }
+    c.style.width = w + 'px';
+    c.style.height = h + 'px';
+    if (state.loaded && state.player) applyViewport(state.player);
+  }
+
   // 放大尺寸：按角色比例放到 1.5× 视口高度（超出部分由视口底部裁切）
   function zoomMetrics() {
     var ba = charAspect();
@@ -526,10 +544,9 @@
       c.style.top = top + 'px';
       state.zoomed = true;
     } else {
-      c.style.width = '';
-      c.style.height = '';
       // 恢复时不重置位置：保留拖拽/放大时设定的 left/top
       state.zoomed = false;
+      layoutPanel();
     }
     if (state.loaded && state.player) {
       setTimeout(function () { applyViewport(state.player); }, 60);
@@ -703,6 +720,7 @@
       }
       container.appendChild(img);
       state.loaded = true;
+      layoutPanel();
       attachInteraction();
     };
     img.onerror = function () {
@@ -808,6 +826,7 @@
                 }
               }
             } catch (e) {}
+            layoutPanel();
             var anims = p.skeleton.data.animations;
             state.anims = anims.map(function (a) { return a.name; });
             state.animIdx = 0;
@@ -891,6 +910,8 @@
         state.container.style.width = m.w + 'px';
         state.container.style.top = '14px';
         if (state.loaded && state.player) setTimeout(function () { applyViewport(state.player); }, 60);
+      } else if (state.container) {
+        layoutPanel();   // 未放大时按比例重排（窗口越窄面板越小）
       }
     });
     // 拖拽跟踪（window 级）：跟随 mousedown 起点移动面板
