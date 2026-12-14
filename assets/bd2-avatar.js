@@ -240,6 +240,9 @@
   var ROSTER_URL = SITE + 'data/standing-previews.json';
   var ROSTER_KEY = 'bd2-roster-v2';
   var ROSTER_TTL = 7 * 24 * 60 * 60 * 1000;
+  // 初始形象：本地静态立绘（assets/malfoy.webp），常驻角色表第一位
+  var STATIC_CHAR = ['malfoy', '马尔芙', '初始形象'];
+  var STATIC_IMG = '/assets/malfoy.webp';
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
   var state = { container: null, player: null, char: null, obs: null, loaded: false, cam: null, bounds: null, anims: null, animIdx: 0, zoomed: false, clickTimer: null, suppressClick: false, drag: null };
@@ -256,11 +259,12 @@
     h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0;
     h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0;
     h ^= h >>> 16;
-    return (h >>> 0) % ROSTER.length;
+    return (h >>> 0) % DAILY.length;
   }
 
-  // ---- 角色清单：优先用上次从上游拉到的版本，回退内置快照 ----
-  var ROSTER = CHARS;
+  // ---- 角色清单：初始形象置顶 + 上游角色（优先上次拉到的版本，回退内置快照）----
+  var DAILY = CHARS;
+  var ROSTER = [STATIC_CHAR].concat(CHARS);
 
   // 上游清单条目 → [id, 角色名, 服装名]
   function rosterFromIndex(idx) {
@@ -366,9 +370,10 @@
   var STYLE = [
     '#bd2-live{position:fixed;top:14px;right:16px;width:clamp(240px,22vw,320px);height:min(62vh,540px);z-index:9999;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;overflow:visible}',
     '#bd2-live canvas{pointer-events:auto;cursor:pointer}',
+    '#bd2-live .bd2-static{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;pointer-events:auto;user-select:none;-webkit-user-drag:none}',
     '#bd2-live .bd2-menu{position:absolute;top:0;right:calc(100% + 8px);width:206px;max-height:100%;display:flex;flex-direction:column;background:rgba(10,20,38,.95);border:1px solid rgba(120,170,220,.32);border-radius:10px;overflow:hidden;pointer-events:auto;z-index:10001;box-shadow:0 10px 26px rgba(5,12,25,.55);font-family:"PingFang SC",system-ui,sans-serif;animation:bd2-in .15s ease both}',
-    '#bd2-live .bd2-menu .bd2-head{padding:8px 10px;font-size:11px;font-weight:600;color:#e8f1fb;border-bottom:1px solid rgba(120,170,220,.18);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '#bd2-live .bd2-menu .bd2-sec{padding:6px 10px 3px;font-size:10px;color:#7fd0ff;letter-spacing:.5px}',
+    '#bd2-live .bd2-menu .bd2-head{flex:0 0 auto;padding:8px 10px;font-size:11px;font-weight:600;color:#e8f1fb;border-bottom:1px solid rgba(120,170,220,.18);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#bd2-live .bd2-menu .bd2-sec{flex:0 0 auto;padding:6px 10px 3px;font-size:10px;color:#7fd0ff;letter-spacing:.5px}',
     '#bd2-live .bd2-menu .bd2-list{overflow-y:auto;flex:1;min-height:36px;padding:2px 6px 6px}',
     '#bd2-live .bd2-menu .bd2-list button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#c6d8ee;font:11px/1.6 "PingFang SC",system-ui,sans-serif;padding:3px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#bd2-live .bd2-menu .bd2-list button:hover{background:rgba(120,170,220,.18);color:#fff}',
@@ -552,32 +557,34 @@
     head.textContent = (state.char[1] || state.char[0]) + ' · ' + (state.char[2] || '');
     menu.appendChild(head);
 
-    // 动作列表
-    var secA = document.createElement('div');
-    secA.className = 'bd2-sec';
-    secA.textContent = '动作（点击切换）';
-    menu.appendChild(secA);
-    var listA = document.createElement('div');
-    listA.className = 'bd2-list';
-    (state.anims || []).forEach(function (nm, i) {
-      var b = document.createElement('button');
-      b.textContent = nm;
-      if (i === state.animIdx) b.classList.add('active');
-      b.onclick = function () {
-        state.animIdx = i;
-        try {
-          state.player.setAnimation(nm, true);
-          state.player.play && state.player.play();
-          showAnimName(nm);
-        } catch (e) {
-          showAnimName('切换失败: ' + (e && e.message));
-        }
-        // 刷新高亮
-        listA.querySelectorAll('button').forEach(function (x, j) { x.classList.toggle('active', j === state.animIdx); });
-      };
-      listA.appendChild(b);
-    });
-    menu.appendChild(listA);
+    // 动作列表（静态立绘没有动作，整段隐藏）
+    if (state.anims && state.anims.length) {
+      var secA = document.createElement('div');
+      secA.className = 'bd2-sec';
+      secA.textContent = '动作（点击切换）';
+      menu.appendChild(secA);
+      var listA = document.createElement('div');
+      listA.className = 'bd2-list';
+      (state.anims || []).forEach(function (nm, i) {
+        var b = document.createElement('button');
+        b.textContent = nm;
+        if (i === state.animIdx) b.classList.add('active');
+        b.onclick = function () {
+          state.animIdx = i;
+          try {
+            state.player.setAnimation(nm, true);
+            state.player.play && state.player.play();
+            showAnimName(nm);
+          } catch (e) {
+            showAnimName('切换失败: ' + (e && e.message));
+          }
+          // 刷新高亮
+          listA.querySelectorAll('button').forEach(function (x, j) { x.classList.toggle('active', j === state.animIdx); });
+        };
+        listA.appendChild(b);
+      });
+      menu.appendChild(listA);
+    }
 
     // 角色列表
     var secC = document.createElement('div');
@@ -591,10 +598,16 @@
       b.textContent = (ch[1] || ch[0]) + (ch[2] ? ' · ' + ch[2] : '');
       if (ch[0] === state.char[0]) b.classList.add('active');
       b.onclick = function () {
-        if (ch[0] !== state.char[0]) {
-          state.char = ch;
+        if (ch[0] === state.char[0]) return;
+        state.char = ch;
+        if (ch[0] === STATIC_CHAR[0] || (window.spine && window.spine.SpinePlayer)) {
           renderChar(ch);   // 重新加载渲染
+          return;
         }
+        showMsg('加载渲染库…');
+        loadSpineLib()
+          .then(function () { renderChar(ch); })
+          .catch(function (e) { showMsg('渲染库加载失败: ' + errDetail(e)); });
       };
       listC.appendChild(b);
     });
@@ -619,6 +632,98 @@
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2100);
   }
 
+  // 通用交互：单击切动作（无动作时无效）、双击缩放、拖拽、悬停菜单
+  function attachInteraction() {
+    // 单击切换动作（延迟 260ms 区分双击）；双击放大/恢复；拖拽移动面板
+    state.container.style.cursor = 'pointer';
+    state.container.onclick = function (ev) {
+      if (ev.target.closest && ev.target.closest('.bd2-menu')) return;  // 菜单内点击不切换
+      if (state.suppressClick) return;  // 刚拖拽结束 → 忽略这次 click
+      if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; return; }  // 双击的第二次点击 → 交给 dblclick
+      state.clickTimer = setTimeout(function () {
+        state.clickTimer = null;
+        if (!state.anims || !state.anims.length || !state.player) return;
+        state.animIdx = (state.animIdx + 1) % state.anims.length;
+        var nm = state.anims[state.animIdx];
+        try {
+          state.player.setAnimation(nm, true);
+          state.player.play && state.player.play();
+          showAnimName(nm);
+        } catch (e) {
+          showAnimName('切换失败: ' + (e && e.message));
+        }
+      }, 260);
+    };
+    state.container.ondblclick = function (ev) {
+      if (ev.target.closest && ev.target.closest('.bd2-menu')) return;
+      if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; }
+      toggleZoom();
+    };
+    // 拖拽移动：mousedown 记录起点，window 上跟踪 move/up
+    state.container.onmousedown = function (ev) {
+      if (ev.target.closest && ev.target.closest('.bd2-menu')) return;
+      if (ev.button !== 0) return;
+      var rect = state.container.getBoundingClientRect();
+      state.drag = {
+        startX: ev.clientX,
+        startY: ev.clientY,
+        origLeft: rect.left,
+        origTop: rect.top,
+        moved: false
+      };
+      // 拖拽时收起悬停菜单
+      var m = state.container.querySelector('.bd2-menu');
+      if (m) m.remove();
+      state.container.style.cursor = 'grabbing';
+      ev.preventDefault();
+    };
+    // 悬停显示动作/角色菜单
+    state.container.onmouseenter = showMenus;
+    state.container.onmouseleave = scheduleHide;
+  }
+
+  // 静态立绘：不进 SpinePlayer，直接把图铺进面板（保持比例、可缩放/拖拽）
+  function renderStatic(c) {
+    if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; }
+    var container = state.container;
+    if (!container) return;
+    if (state.player) { try { state.player.dispose(); } catch (e) {} state.player = null; }
+    container.innerHTML = '';
+    state.loaded = false;
+    state.anims = null;
+    state.animIdx = 0;
+    var spin = document.createElement('div');
+    spin.className = 'bd2-load';
+    container.appendChild(spin);
+    setStatus('加载本地形象…');
+    var img = new Image();
+    img.className = 'bd2-static';
+    img.alt = c[1] || '';
+    img.decoding = 'async';
+    img.onload = function () {
+      spin.remove();
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        // 复用缩放逻辑：charAspect() 读 state.bounds
+        state.bounds = { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+      }
+      container.appendChild(img);
+      state.loaded = true;
+      attachInteraction();
+    };
+    img.onerror = function () {
+      spin.remove();
+      // 图片缺失（比如插件还没重启、路由未挂载）→ 回退到每日角色，不摆一个错误界面
+      var fallback = DAILY && DAILY.length ? DAILY[pickIndex()] : null;
+      if (fallback) {
+        state.char = fallback;
+        renderChar(fallback);
+        return;
+      }
+      showMsg('本地形象加载失败：' + STATIC_IMG);
+    };
+    img.src = STATIC_IMG;
+  }
+
   function renderChar(c) {
     try {
       renderCharInner(c);
@@ -629,6 +734,7 @@
 
   function renderCharInner(c) {
     if (!c || !c[0]) { showMsg('角色数据异常（' + String(c) + '），请刷新页面'); return; }
+    if (c[0] === STATIC_CHAR[0]) { renderStatic(c); return; }
     if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; }
     var container = state.container;
     if (state.player) { try { state.player.dispose(); } catch (e) {} state.player = null; }
@@ -717,52 +823,7 @@
             setTimeout(function () { try { p.play && p.play(); } catch (e) {} }, 200);
             // 等动画应用后再一次性设置相机，避免被动画自带 viewport 覆盖
             setTimeout(function () { applyViewport(p); }, 60);
-            // 单击切换动作（延迟 260ms 区分双击）；双击放大/恢复；拖拽移动面板
-            state.container.style.cursor = 'pointer';
-            state.container.onclick = function (ev) {
-              if (ev.target.closest && ev.target.closest('.bd2-menu')) return;  // 菜单内点击不切换
-              if (state.suppressClick) return;  // 刚拖拽结束 → 忽略这次 click
-              if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; return; }  // 双击的第二次点击 → 交给 dblclick
-              state.clickTimer = setTimeout(function () {
-                state.clickTimer = null;
-                if (!state.anims || !state.anims.length || !state.player) return;
-                state.animIdx = (state.animIdx + 1) % state.anims.length;
-                var nm = state.anims[state.animIdx];
-                try {
-                  state.player.setAnimation(nm, true);
-                  state.player.play && state.player.play();
-                  showAnimName(nm);
-                } catch (e) {
-                  showAnimName('切换失败: ' + (e && e.message));
-                }
-              }, 260);
-            };
-            state.container.ondblclick = function (ev) {
-              if (ev.target.closest && ev.target.closest('.bd2-menu')) return;
-              if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; }
-              toggleZoom();
-            };
-            // 拖拽移动：mousedown 记录起点，window 上跟踪 move/up
-            state.container.onmousedown = function (ev) {
-              if (ev.target.closest && ev.target.closest('.bd2-menu')) return;
-              if (ev.button !== 0) return;
-              var rect = state.container.getBoundingClientRect();
-              state.drag = {
-                startX: ev.clientX,
-                startY: ev.clientY,
-                origLeft: rect.left,
-                origTop: rect.top,
-                moved: false
-              };
-              // 拖拽时收起悬停菜单
-              var m = state.container.querySelector('.bd2-menu');
-              if (m) m.remove();
-              state.container.style.cursor = 'grabbing';
-              ev.preventDefault();
-            };
-            // 悬停显示动作/角色菜单
-            state.container.onmouseenter = showMenus;
-            state.container.onmouseleave = scheduleHide;
+            attachInteraction();
           } else if (++tries % 20 === 0) {
             setStatus('下载角色资源…（' + Math.round(tries / 10) + 's）');
           }
@@ -784,17 +845,13 @@
     obs.observe(container);
 
     state.container = container; state.obs = obs;
-    ROSTER = loadRoster();
-    var cidx = pickIndex();
-    state.char = (ROSTER[cidx] || ROSTER[0] || null);
-    setStatus('加载渲染库…');
-    Promise.all([loadSpineLib(), loadLocalManifest()])
-      .then(function () {
-        if (!state.char) { showMsg('角色数据缺失，请刷新页面'); return; }
-        try { renderChar(state.char); }
-        catch (e) { showMsg('渲染出错: ' + errDetail(e)); }
-      })
-      .catch(function (e) { showMsg('渲染库加载失败: ' + errDetail(e)); });
+    DAILY = loadRoster();
+    ROSTER = [STATIC_CHAR].concat(DAILY);
+    state.char = STATIC_CHAR;   // 初始形象常驻，不跟每日轮换
+    // 初始形象是本地图片，不依赖渲染库：先把人像显示出来，再后台预热 spine（切角色时用）
+    try { renderChar(state.char); } catch (e) { showMsg('渲染出错: ' + errDetail(e)); }
+    loadLocalManifest();
+    loadSpineLib().catch(function () {});
     return true;
   }
 
@@ -810,8 +867,9 @@
     var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
     setTimeout(function () {
       ensureMounted();
-      var c = ROSTER[pickIndex()];
-      if (state.container && state.char && c[0] !== state.char[0]) {
+      var c = DAILY[pickIndex()];
+      var pinned = state.char && state.char[0] === STATIC_CHAR[0];   // 用户没切走就保持初始形象
+      if (!pinned && state.container && state.char && c[0] !== state.char[0]) {
         state.char = c;
         if (window.spine && window.spine.SpinePlayer) renderChar(c);
         else loadSpineLib().then(function () { renderChar(c); });
@@ -883,6 +941,7 @@
     site: SITE,
     runtime: SPINE_VERSION,
     roster: function () { return ROSTER; },
+    staticChar: STATIC_CHAR,
     local: function () { return LOCAL; },
     loadLocalManifest: loadLocalManifest,
     pickIndex: pickIndex,

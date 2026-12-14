@@ -91,6 +91,15 @@ test('serves the bundled spine 4.2 runtime', async () => {
   assert.ok(res.body.includes('SpinePlayer'), 'runtime 必须是 spine-player IIFE')
 })
 
+test('serves the static avatar image', async () => {
+  const res = await call(routes.get('/assets/malfoy.webp'))
+  assert.equal(res.status, 200)
+  assert.equal(res.headers['content-type'], 'image/webp')
+  const size = readFileSync(new URL('../assets/malfoy.webp', import.meta.url)).length
+  assert.equal(res.headers['content-length'], size)
+  assert.ok(size > 100_000 && size < 400_000, `unexpected avatar size ${size}`)
+})
+
 test('injects the client script into index.html exactly once', async () => {
   const html = tap('<html><body><div id="app"></div></body></html>')
   assert.ok(html.includes('<script src="/assets/bd2-avatar.js"></script>'))
@@ -105,6 +114,8 @@ test('client script targets the new upstream site and 4.2 runtime', async () => 
   assert.ok(!src.includes('4.1.55'), '不能残留 4.1 runtime 引用')
   assert.ok(src.includes('resolveModel'), 'manifest 解析入口缺失')
   assert.ok(src.includes('loadLocalManifest'), '本地快照优先逻辑缺失')
+  assert.ok(src.includes("var STATIC_CHAR = ['malfoy'"), '初始形象缺失')
+  assert.ok(src.includes("'/assets/malfoy.webp'"), '初始形象图片路径缺失')
   assert.ok(src.includes('window.__bd2'), '自检钩子缺失')
 })
 

@@ -80,7 +80,10 @@ function loadClient() {
 
 test('local snapshot wins over the CDN', async () => {
   const { bd2, hits } = loadClient()
-  assert.equal(bd2.roster().length, 213)
+  const roster = bd2.roster()
+  assert.equal(roster.length, 214, '初始形象 + 213 个上游角色')
+  assert.equal(roster[0][0], 'malfoy', '初始形象必须排在菜单最上面')
+  assert.equal(bd2.staticChar[0], 'malfoy')
 
   const local = await bd2.loadLocalManifest()
   assert.equal(local.releaseId, 'r1')
