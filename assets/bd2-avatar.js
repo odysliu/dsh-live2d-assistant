@@ -370,7 +370,11 @@
   var STYLE = [
     '#bd2-live{position:fixed;top:14px;right:16px;width:clamp(240px,22vw,320px);height:min(62vh,540px);z-index:9999;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;overflow:visible}',
     '#bd2-live canvas{pointer-events:auto;cursor:pointer}',
-    '#bd2-live .bd2-static{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;pointer-events:auto;user-select:none;-webkit-user-drag:none}',
+    '#bd2-live .bd2-static{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;pointer-events:auto;user-select:none;-webkit-user-drag:none;z-index:1;will-change:transform;animation:bd2-breath 5.5s ease-in-out infinite}',
+    '#bd2-live .bd2-glow{position:absolute;inset:-10% -55% 42% -55%;border-radius:50%;pointer-events:none;z-index:0;opacity:.28;will-change:opacity,transform;background:radial-gradient(closest-side,rgba(120,235,190,.75),rgba(90,180,255,.30) 55%,transparent 80%);filter:blur(34px);animation:bd2-glow 6s ease-in-out infinite}',
+    '@keyframes bd2-breath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.004)}}',
+    '@keyframes bd2-glow{0%,100%{opacity:.20;transform:scale(.95)}50%{opacity:.50;transform:scale(1.07)}}',
+    '@media (prefers-reduced-motion: reduce){#bd2-live .bd2-static,#bd2-live .bd2-glow{animation:none}}',
     '#bd2-live .bd2-menu{position:absolute;top:0;right:calc(100% + 8px);width:206px;max-height:100%;display:flex;flex-direction:column;background:rgba(10,20,38,.95);border:1px solid rgba(120,170,220,.32);border-radius:10px;overflow:hidden;pointer-events:auto;z-index:10001;box-shadow:0 10px 26px rgba(5,12,25,.55);font-family:"PingFang SC",system-ui,sans-serif;animation:bd2-in .15s ease both}',
     '#bd2-live .bd2-menu .bd2-head{flex:0 0 auto;padding:8px 10px;font-size:11px;font-weight:600;color:#e8f1fb;border-bottom:1px solid rgba(120,170,220,.18);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#bd2-live .bd2-menu .bd2-sec{flex:0 0 auto;padding:6px 10px 3px;font-size:10px;color:#7fd0ff;letter-spacing:.5px}',
@@ -387,6 +391,12 @@
   ].join('\n');
 
   // 面板内状态文字（跟随 spinner 显示加载到哪一步）
+  function clearStatus() {
+    if (!state.container) return;
+    var t = state.container.querySelector('.bd2-status');
+    if (t) t.remove();
+  }
+
   function setStatus(text) {
     if (!state.container) return;
     var t = state.container.querySelector('.bd2-status');
@@ -718,6 +728,12 @@
         // 复用缩放逻辑：charAspect() 读 state.bounds
         state.bounds = { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
       }
+      if (!container.querySelector('.bd2-glow')) {
+        var glow = document.createElement('div');
+        glow.className = 'bd2-glow';
+        container.appendChild(glow);
+      }
+      clearStatus();
       container.appendChild(img);
       state.loaded = true;
       layoutPanel();
@@ -813,6 +829,7 @@
             clearInterval(iv);
             clearTimeout(absTimer);
             spin.remove();
+            clearStatus();
             state.loaded = true;
             // 固定包围盒：在 setAnimation 之前（setup pose）算一次并存起来，
             // 之后所有适配都用这个固定值 —— 动画帧 pose 变化不会导致高度飘忽
