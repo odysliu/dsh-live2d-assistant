@@ -494,16 +494,6 @@
   function cancelHide() { clearTimeout(hideTimer); }
 
   // 输入框（composer）上边缘的视口 Y 坐标；找不到时用视口高度 - 160 兜底
-  function getComposerTop() {
-    var el = document.querySelector('[data-composer-seat]') ||
-             document.querySelector('[data-composer-card]') ||
-             document.querySelector('[data-input-backdrop]');
-    if (el) {
-      var r = el.getBoundingClientRect();
-      if (r && r.top > 0 && isFinite(r.top)) return r.top;
-    }
-    return window.innerHeight - 160;
-  }
 
   // 角色宽高比（放大时面板按此比例，让「高度填满 + 宽度完整」同时成立）
   function charAspect() {
@@ -511,23 +501,28 @@
   }
 
   // 双击放大/恢复：最大高度不超过输入框上边缘
+  // 放大尺寸：按角色比例放到 1.5× 视口高度（超出部分由视口底部裁切）
+  function zoomMetrics() {
+    var ba = charAspect();
+    var vh = window.innerHeight, vw = window.innerWidth;
+    var h = Math.round((vh - 24) * 1.5);
+    var w = Math.round(h / ba);
+    var maxW = Math.max(280, vw - 24);
+    if (w > maxW) { w = maxW; h = Math.round(w * ba); }   // 太宽的角色按宽度收口，保持比例
+    return { w: w, h: h };
+  }
+
   function toggleZoom() {
     var c = state.container;
     if (!c) return;
     if (!state.zoomed) {
-      // 放大保持在当前位置：读取面板当前 top；空间不足（拖到了下方）时自动上移
       var rect = c.getBoundingClientRect();
+      var m = zoomMetrics();
+      // 放大后高出屏幕时贴顶，保证头肩始终可见（裙摆按视口底部裁掉）
       var top = Math.max(14, Math.round(rect.top));
-      var limit = getComposerTop();
-      var ba = charAspect();
-      var maxH = limit - top - 10;
-      if (maxH < 220) { top = Math.max(14, Math.round(limit - 220 - 10)); maxH = limit - top - 10; }
-      var h = Math.max(220, maxH);
-      var w = Math.round(h / ba);                       // 面板宽高比 = 角色比例
-      w = Math.min(Math.max(280, w), 640);              // 宽度下限 280 / 上限 640
-      if (w === 640 && h / ba > 640) h = Math.round(640 * ba);  // 宽度触顶时降低高度保持比例
-      c.style.width = w + 'px';
-      c.style.height = h + 'px';
+      if (top + m.h > window.innerHeight - 12) top = 14;
+      c.style.width = m.w + 'px';
+      c.style.height = m.h + 'px';
       c.style.top = top + 'px';
       state.zoomed = true;
     } else {
@@ -891,16 +886,10 @@
     // 窗口变化时若处于放大状态，重新收敛到输入框上边缘以内（面板比例跟随角色，保持当前位置）
     window.addEventListener('resize', function () {
       if (state.zoomed && state.container) {
-        var rect = state.container.getBoundingClientRect();
-        var top = rect.top;
-        var limit = getComposerTop();
-        var ba = charAspect();
-        var h = Math.max(220, limit - top - 10);
-        var w = Math.round(h / ba);
-        w = Math.min(Math.max(280, w), 640);
-        if (w === 640 && h / ba > 640) h = Math.round(640 * ba);
-        state.container.style.height = h + 'px';
-        state.container.style.width = w + 'px';
+        var m = zoomMetrics();
+        state.container.style.height = m.h + 'px';
+        state.container.style.width = m.w + 'px';
+        state.container.style.top = '14px';
         if (state.loaded && state.player) setTimeout(function () { applyViewport(state.player); }, 60);
       }
     });
