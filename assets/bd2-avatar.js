@@ -242,7 +242,11 @@
   var ROSTER_TTL = 7 * 24 * 60 * 60 * 1000;
   // 初始形象：本地静态立绘（assets/malfoy.webp），常驻角色表第一位
   var STATIC_CHAR = ['malfoy', '马尔芙', '初始形象'];
-  var STATIC_IMG = '/assets/malfoy.webp';
+  // 初始形象的动作 = 换装；第一项是默认姿
+  var STATIC_ACTIONS = [
+    { name: '墨绿礼裙', src: '/assets/malfoy.webp' },
+    { name: '黑色礼裙', src: '/assets/malfoy-gown.webp' }
+  ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
   var state = { container: null, player: null, char: null, obs: null, loaded: false, cam: null, bounds: null, anims: null, animIdx: 0, zoomed: false, clickTimer: null, suppressClick: false, drag: null };
@@ -592,14 +596,7 @@
         b.textContent = nm;
         if (i === state.animIdx) b.classList.add('active');
         b.onclick = function () {
-          state.animIdx = i;
-          try {
-            state.player.setAnimation(nm, true);
-            state.player.play && state.player.play();
-            showAnimName(nm);
-          } catch (e) {
-            showAnimName('切换失败: ' + (e && e.message));
-          }
+          applyAction(i);
           // 刷新高亮
           listA.querySelectorAll('button').forEach(function (x, j) { x.classList.toggle('active', j === state.animIdx); });
         };
@@ -664,16 +661,9 @@
       if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; return; }  // 双击的第二次点击 → 交给 dblclick
       state.clickTimer = setTimeout(function () {
         state.clickTimer = null;
-        if (!state.anims || !state.anims.length || !state.player) return;
-        state.animIdx = (state.animIdx + 1) % state.anims.length;
-        var nm = state.anims[state.animIdx];
-        try {
-          state.player.setAnimation(nm, true);
-          state.player.play && state.player.play();
-          showAnimName(nm);
-        } catch (e) {
-          showAnimName('切换失败: ' + (e && e.message));
-        }
+        if (!state.anims || !state.anims.length) return;
+        if (!state.player && !state.staticImg) return;
+        applyAction(state.animIdx + 1);
       }, 260);
     };
     state.container.ondblclick = function (ev) {
@@ -704,7 +694,32 @@
     state.container.onmouseleave = scheduleHide;
   }
 
+  // 统一切动作：spine 走 setAnimation，静态立绘走换图
+  function applyAction(i) {
+    if (!state.anims || !state.anims.length) return;
+    var n = state.anims.length;
+    i = ((i % n) + n) % n;
+    state.animIdx = i;
+    var nm = state.anims[i];
+    if (state.player) {
+      try {
+        state.player.setAnimation(nm, true);
+        state.player.play && state.player.play();
+      } catch (e) {
+        showAnimName('切换失败: ' + (e && e.message));
+        return;
+      }
+    } else if (state.staticImg) {
+      state.staticIdx = i;
+      state.staticImg.src = STATIC_ACTIONS[i].src;
+    } else {
+      return;
+    }
+    showAnimName(nm);
+  }
+
   // 静态立绘：不进 SpinePlayer，直接把图铺进面板（保持比例、可缩放/拖拽）
+
   function renderStatic(c) {
     if (state.clickTimer) { clearTimeout(state.clickTimer); state.clickTimer = null; }
     var container = state.container;
@@ -712,8 +727,9 @@
     if (state.player) { try { state.player.dispose(); } catch (e) {} state.player = null; }
     container.innerHTML = '';
     state.loaded = false;
-    state.anims = null;
-    state.animIdx = 0;
+    state.anims = STATIC_ACTIONS.map(function (a) { return a.name; });
+    if (typeof state.staticIdx !== 'number' || state.staticIdx < 0 || state.staticIdx >= STATIC_ACTIONS.length) state.staticIdx = 0;
+    state.animIdx = state.staticIdx;
     var spin = document.createElement('div');
     spin.className = 'bd2-load';
     container.appendChild(spin);
@@ -722,8 +738,10 @@
     img.className = 'bd2-static';
     img.alt = c[1] || '';
     img.decoding = 'async';
+    state.staticImg = img;
+    var first = true;
     img.onload = function () {
-      spin.remove();
+      if (first) spin.remove();
       if (img.naturalWidth > 0 && img.naturalHeight > 0) {
         // 复用缩放逻辑：charAspect() 读 state.bounds
         state.bounds = { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
@@ -733,11 +751,14 @@
         glow.className = 'bd2-glow';
         container.appendChild(glow);
       }
-      clearStatus();
-      container.appendChild(img);
-      state.loaded = true;
+      if (first) {
+        first = false;
+        clearStatus();
+        container.appendChild(img);
+        state.loaded = true;
+        attachInteraction();
+      }
       layoutPanel();
-      attachInteraction();
     };
     img.onerror = function () {
       spin.remove();
@@ -748,9 +769,9 @@
         renderChar(fallback);
         return;
       }
-      showMsg('本地形象加载失败：' + STATIC_IMG);
+      showMsg('本地形象加载失败：' + STATIC_ACTIONS[state.staticIdx].src);
     };
-    img.src = STATIC_IMG;
+    img.src = STATIC_ACTIONS[state.staticIdx].src;
   }
 
   function renderChar(c) {
@@ -969,6 +990,7 @@
     runtime: SPINE_VERSION,
     roster: function () { return ROSTER; },
     staticChar: STATIC_CHAR,
+    staticActions: STATIC_ACTIONS,
     local: function () { return LOCAL; },
     loadLocalManifest: loadLocalManifest,
     pickIndex: pickIndex,

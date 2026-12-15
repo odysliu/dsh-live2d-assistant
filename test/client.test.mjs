@@ -84,6 +84,8 @@ test('local snapshot wins over the CDN', async () => {
   assert.equal(roster.length, 214, '初始形象 + 213 个上游角色')
   assert.equal(roster[0][0], 'malfoy', '初始形象必须排在菜单最上面')
   assert.equal(bd2.staticChar[0], 'malfoy')
+  assert.equal(bd2.staticActions.length, 2, '两个动作：墨绿礼裙 / 黑色礼裙')
+  assert.equal(bd2.staticActions[1].src, '/assets/malfoy-gown.webp')
 
   const local = await bd2.loadLocalManifest()
   assert.equal(local.releaseId, 'r1')
