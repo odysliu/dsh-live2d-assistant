@@ -92,7 +92,7 @@ test('serves the bundled spine 4.2 runtime', async () => {
 })
 
 test('serves every static avatar image', async () => {
-  for (const file of ['malfoy.webp', 'malfoy-gown.webp']) {
+  for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-tease.webp']) {
     const res = await call(routes.get(`/assets/${file}`))
     assert.equal(res.status, 200, file)
     assert.equal(res.headers['content-type'], 'image/webp')
@@ -120,6 +120,7 @@ test('client script targets the new upstream site and 4.2 runtime', async () => 
   assert.ok(src.includes("'/assets/malfoy.webp'"), '初始形象图片路径缺失')
   assert.ok(src.includes("'/assets/malfoy-gown.webp'"), '换装动作图片路径缺失')
   assert.ok(src.includes("name: '黑色礼裙'"), '换装动作未注册')
+  assert.ok(src.includes("'/assets/malfoy-tease.webp'"), '第三个动作图片路径缺失')
   assert.ok(src.includes('window.__bd2'), '自检钩子缺失')
 })
 

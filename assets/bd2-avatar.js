@@ -245,7 +245,8 @@
   // 初始形象的动作 = 换装；第一项是默认姿
   var STATIC_ACTIONS = [
     { name: '墨绿礼裙', src: '/assets/malfoy.webp' },
-    { name: '黑色礼裙', src: '/assets/malfoy-gown.webp' }
+    { name: '黑色礼裙', src: '/assets/malfoy-gown.webp' },
+    { name: '得意浅笑', src: '/assets/malfoy-tease.webp' }
   ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
@@ -591,6 +592,9 @@
       menu.appendChild(secA);
       var listA = document.createElement('div');
       listA.className = 'bd2-list';
+      // 动作列表按内容高度走，别和角色列表平分高度（动作只有几条，3 条就会被裁掉一条）
+      listA.style.flex = '0 0 auto';
+      listA.style.maxHeight = '42%';
       (state.anims || []).forEach(function (nm, i) {
         var b = document.createElement('button');
         b.textContent = nm;
