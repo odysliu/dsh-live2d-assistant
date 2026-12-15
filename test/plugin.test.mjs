@@ -117,20 +117,20 @@ test('routes are bound to the plugin scope so a reload can re-register', async (
   assert.ok(live.size >= 3)
 })
 
-test('serves every static avatar image via the dynamic /assets prefix', async () => {
-  const handler = routes.get('/assets')
-  assert.ok(handler, '缺少 /assets prefix 路由')
+test('serves static avatars from /assets/malfoy without shadowing the frontend /assets', async () => {
+  const handler = routes.get('/assets/malfoy')
+  assert.ok(handler, '缺少 /assets/malfoy prefix 路由')
+  assert.equal(routes.get('/assets'), undefined, '/assets 不能被插件占用（那是前端自己的资源路径）')
   for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-tease.webp', 'malfoy-shy.webp']) {
-    const res = await call(handler, 'GET', `/assets/${file}`)
+    const res = await call(handler, 'GET', `/assets/malfoy/${file}`)
     assert.equal(res.status, 200, file)
     assert.equal(res.headers['content-type'], 'image/webp')
-    const size = readFileSync(new URL(`../assets/${file}`, import.meta.url)).length
+    const size = readFileSync(new URL(`../assets/malfoy/${file}`, import.meta.url)).length
     assert.equal(res.headers['content-length'], size)
     assert.ok(size > 100_000 && size < 600_000, `unexpected ${file} size ${size}`)
   }
-  // 权限只放开 malfoy*.webp：其它文件一律 404
-  assert.equal((await call(handler, 'GET', '/assets/package.json')).status, 404)
-  assert.equal((await call(handler, 'GET', '/assets/malfoy-missing.webp')).status, 404)
+  assert.equal((await call(handler, 'GET', '/assets/malfoy/package.json')).status, 404)
+  assert.equal((await call(handler, 'GET', '/assets/malfoy/missing.webp')).status, 404)
 })
 
 test('injects the client script into index.html exactly once', async () => {
@@ -148,11 +148,11 @@ test('client script targets the new upstream site and 4.2 runtime', async () => 
   assert.ok(src.includes('resolveModel'), 'manifest 解析入口缺失')
   assert.ok(src.includes('loadLocalManifest'), '本地快照优先逻辑缺失')
   assert.ok(src.includes("var STATIC_CHAR = ['malfoy'"), '初始形象缺失')
-  assert.ok(src.includes("'/assets/malfoy.webp'"), '初始形象图片路径缺失')
-  assert.ok(src.includes("'/assets/malfoy-gown.webp'"), '换装动作图片路径缺失')
+  assert.ok(src.includes("'/assets/malfoy/malfoy.webp'"), '初始形象图片路径缺失')
+  assert.ok(src.includes("'/assets/malfoy/malfoy-gown.webp'"), '换装动作图片路径缺失')
   assert.ok(src.includes("name: '黑色礼裙'"), '换装动作未注册')
-  assert.ok(src.includes("'/assets/malfoy-tease.webp'"), '第三个动作图片路径缺失')
-  assert.ok(src.includes("'/assets/malfoy-shy.webp'"), '第四个动作图片路径缺失')
+  assert.ok(src.includes("'/assets/malfoy/malfoy-tease.webp'"), '第三个动作图片路径缺失')
+  assert.ok(src.includes("'/assets/malfoy/malfoy-shy.webp'"), '第四个动作图片路径缺失')
   assert.ok(src.includes('window.__bd2'), '自检钩子缺失')
 })
 

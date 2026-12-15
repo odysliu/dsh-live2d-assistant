@@ -240,14 +240,14 @@
   var ROSTER_URL = SITE + 'data/standing-previews.json';
   var ROSTER_KEY = 'bd2-roster-v2';
   var ROSTER_TTL = 7 * 24 * 60 * 60 * 1000;
-  // 初始形象：本地静态立绘（assets/malfoy.webp），常驻角色表第一位
+  // 初始形象：本地静态立绘（assets/malfoy/*.webp），常驻角色表第一位
   var STATIC_CHAR = ['malfoy', '马尔芙', '初始形象'];
   // 初始形象的动作 = 换装；第一项是默认姿
   var STATIC_ACTIONS = [
-    { name: '墨绿礼裙', src: '/assets/malfoy.webp' },
-    { name: '黑色礼裙', src: '/assets/malfoy-gown.webp' },
-    { name: '得意浅笑', src: '/assets/malfoy-tease.webp' },
-    { name: '垂眸含羞', src: '/assets/malfoy-shy.webp' }
+    { name: '墨绿礼裙', src: '/assets/malfoy/malfoy.webp' },
+    { name: '黑色礼裙', src: '/assets/malfoy/malfoy-gown.webp' },
+    { name: '得意浅笑', src: '/assets/malfoy/malfoy-tease.webp' },
+    { name: '垂眸含羞', src: '/assets/malfoy/malfoy-shy.webp' }
   ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
