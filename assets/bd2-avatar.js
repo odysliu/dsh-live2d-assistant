@@ -246,7 +246,8 @@
   var STATIC_ACTIONS = [
     { name: '墨绿礼裙', src: '/assets/malfoy.webp' },
     { name: '黑色礼裙', src: '/assets/malfoy-gown.webp' },
-    { name: '得意浅笑', src: '/assets/malfoy-tease.webp' }
+    { name: '得意浅笑', src: '/assets/malfoy-tease.webp' },
+    { name: '垂眸含羞', src: '/assets/malfoy-shy.webp' }
   ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 

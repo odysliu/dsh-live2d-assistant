@@ -91,15 +91,20 @@ test('serves the bundled spine 4.2 runtime', async () => {
   assert.ok(res.body.includes('SpinePlayer'), 'runtime 必须是 spine-player IIFE')
 })
 
-test('serves every static avatar image', async () => {
-  for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-tease.webp']) {
-    const res = await call(routes.get(`/assets/${file}`))
+test('serves every static avatar image via the dynamic /assets prefix', async () => {
+  const handler = routes.get('/assets')
+  assert.ok(handler, '缺少 /assets prefix 路由')
+  for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-tease.webp', 'malfoy-shy.webp']) {
+    const res = await call(handler, 'GET', `/assets/${file}`)
     assert.equal(res.status, 200, file)
     assert.equal(res.headers['content-type'], 'image/webp')
     const size = readFileSync(new URL(`../assets/${file}`, import.meta.url)).length
     assert.equal(res.headers['content-length'], size)
     assert.ok(size > 100_000 && size < 600_000, `unexpected ${file} size ${size}`)
   }
+  // 权限只放开 malfoy*.webp：其它文件一律 404
+  assert.equal((await call(handler, 'GET', '/assets/package.json')).status, 404)
+  assert.equal((await call(handler, 'GET', '/assets/malfoy-missing.webp')).status, 404)
 })
 
 test('injects the client script into index.html exactly once', async () => {
@@ -121,6 +126,7 @@ test('client script targets the new upstream site and 4.2 runtime', async () => 
   assert.ok(src.includes("'/assets/malfoy-gown.webp'"), '换装动作图片路径缺失')
   assert.ok(src.includes("name: '黑色礼裙'"), '换装动作未注册')
   assert.ok(src.includes("'/assets/malfoy-tease.webp'"), '第三个动作图片路径缺失')
+  assert.ok(src.includes("'/assets/malfoy-shy.webp'"), '第四个动作图片路径缺失')
   assert.ok(src.includes('window.__bd2'), '自检钩子缺失')
 })
 
