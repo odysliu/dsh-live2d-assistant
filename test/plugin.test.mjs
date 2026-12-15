@@ -91,6 +91,32 @@ test('serves the bundled spine 4.2 runtime', async () => {
   assert.ok(res.body.includes('SpinePlayer'), 'runtime 必须是 spine-player IIFE')
 })
 
+test('routes are bound to the plugin scope so a reload can re-register', async () => {
+  // 模拟 DSH 的热重载：先 apply → effect dispose → 再 apply，不应撞 duplicate route
+  const live = new Map()
+  const disposers = []
+  const stub = {
+    webServer: {
+      register(route) {
+        if (live.has(route.path)) throw new Error(`webserver: duplicate exact route "${route.path}"`)
+        live.set(route.path, route)
+        return () => live.delete(route.path)
+      },
+      tapIndex() { return () => {} }
+    },
+    effect(fn) {
+      const dispose = fn()
+      if (typeof dispose === 'function') disposers.push(dispose)
+    }
+  }
+  plugin.apply(stub)
+  assert.ok(live.size >= 3)
+  for (const d of disposers.splice(0)) d()
+  assert.equal(live.size, 0, '卸载后路由必须被回收')
+  plugin.apply(stub)   // 重载：旧路由已回收，不应报错
+  assert.ok(live.size >= 3)
+})
+
 test('serves every static avatar image via the dynamic /assets prefix', async () => {
   const handler = routes.get('/assets')
   assert.ok(handler, '缺少 /assets prefix 路由')
