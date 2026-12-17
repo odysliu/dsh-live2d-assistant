@@ -113,6 +113,22 @@ test('local snapshot wins over the CDN', async () => {
   assert.equal(hits.length, 2, '缺失时回源：catalog + scene 两次请求')
 })
 
+test('double-click zoom always stays inside the viewport', () => {
+  const { bd2 } = loadClient()
+  for (const [vw, vh] of [[1440, 900], [1280, 720], [390, 844], [1024, 1366]]) {
+    for (const ba of [0.5, 1, 1.5, 2, 3]) {
+      const { w, h } = bd2.fitZoom(ba, vw, vh)
+      assert.ok(h > 0 && w > 0, `非正尺寸 ${vw}x${vh} ba=${ba}`)
+      assert.ok(h <= vh - 28, `高度越过视口: ${h} > ${vh - 28} (${vw}x${vh} ba=${ba})`)
+      assert.ok(w <= vw - 32, `宽度越过视口: ${w} > ${vw - 32} (${vw}x${vh} ba=${ba})`)
+      assert.ok(Math.abs(w / h - 1 / ba) < 0.02, `比例失真 ba=${ba}`)
+    }
+  }
+  // 同尺寸下放大必须比默认面板更高
+  const baseH = Math.min(Math.max(360, 900 * 0.68), 640)
+  assert.ok(bd2.fitZoom(2, 1440, 900).h > baseH)
+})
+
 test('missing local manifest degrades to the CDN without breaking', async () => {
   const { bd2 } = loadClient()
   // 直接调用 resolveModel（未 loadLocalManifest）→ 走上游

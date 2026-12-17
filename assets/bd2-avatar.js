@@ -545,30 +545,50 @@
     if (state.loaded && state.player) applyViewport(state.player);
   }
 
-  // 放大尺寸：按角色比例放到 1.5× 视口高度（超出部分由视口底部裁切）
-  function zoomMetrics() {
-    var ba = charAspect();
-    var vh = window.innerHeight, vw = window.innerWidth;
-    var h = Math.round((vh - 24) * 1.5);
+  // 放大尺寸：在视口内尽量放大（默认高度的 1.5 倍），但绝不越过浏览器边缘
+  // 四周各留 12px，默认位置 top:14px / right:16px 也在留白内
+  function fitZoom(ba, vw, vh) {
+    var baseH = Math.min(Math.max(360, vh * 0.68), 640);
+    var maxH = Math.max(1, vh - 28);
+    var maxW = Math.max(1, vw - 32);
+    var h = Math.min(Math.round(baseH * 1.5), maxH);
     var w = Math.round(h / ba);
-    var maxW = Math.max(280, vw - 24);
     if (w > maxW) { w = maxW; h = Math.round(w * ba); }   // 太宽的角色按宽度收口，保持比例
     return { w: w, h: h };
+  }
+  function zoomMetrics() {
+    return fitZoom(charAspect(), window.innerWidth, window.innerHeight);
+  }
+
+  // 放大时把面板完整约束在视口内：拖拽过（left 已显式设置）就左右夹紧；
+  // 未拖拽时保持 right:16px 锚定，宽度已在 fitZoom 里收口，不会越界。
+  function clampZoom() {
+    var c = state.container;
+    if (!c) return;
+    var vw = window.innerWidth, vh = window.innerHeight, m = 12;
+    var rect = c.getBoundingClientRect();
+    if (c.style.left && c.style.left !== 'auto') {
+      var left = Math.min(Math.max(m, rect.left), Math.max(m, vw - rect.width - m));
+      c.style.left = Math.round(left) + 'px';
+    }
+    var top = Math.min(Math.max(m, rect.top), Math.max(m, vh - rect.height - m));
+    c.style.top = Math.round(top) + 'px';
+  }
+  function applyZoomLayout() {
+    var c = state.container;
+    if (!c || !state.zoomed) return;
+    var m = zoomMetrics();
+    c.style.width = m.w + 'px';
+    c.style.height = m.h + 'px';
+    clampZoom();
   }
 
   function toggleZoom() {
     var c = state.container;
     if (!c) return;
     if (!state.zoomed) {
-      var rect = c.getBoundingClientRect();
-      var m = zoomMetrics();
-      // 放大后高出屏幕时贴顶，保证头肩始终可见（裙摆按视口底部裁掉）
-      var top = Math.max(14, Math.round(rect.top));
-      if (top + m.h > window.innerHeight - 12) top = 14;
-      c.style.width = m.w + 'px';
-      c.style.height = m.h + 'px';
-      c.style.top = top + 'px';
       state.zoomed = true;
+      applyZoomLayout();
     } else {
       // 恢复时不重置位置：保留拖拽/放大时设定的 left/top
       state.zoomed = false;
@@ -773,7 +793,8 @@
         state.loaded = true;
         attachInteraction();
       }
-      layoutPanel();
+        layoutPanel();
+        if (state.zoomed) applyZoomLayout();
     };
     img.onerror = function () {
       spin.remove();
@@ -958,10 +979,7 @@
     // 窗口变化时若处于放大状态，重新收敛到输入框上边缘以内（面板比例跟随角色，保持当前位置）
     window.addEventListener('resize', function () {
       if (state.zoomed && state.container) {
-        var m = zoomMetrics();
-        state.container.style.height = m.h + 'px';
-        state.container.style.width = m.w + 'px';
-        state.container.style.top = '14px';
+        applyZoomLayout();
         if (state.loaded && state.player) setTimeout(function () { applyViewport(state.player); }, 60);
       } else if (state.container) {
         layoutPanel();   // 未放大时按比例重排（窗口越窄面板越小）
@@ -1009,6 +1027,7 @@
     local: function () { return LOCAL; },
     loadLocalManifest: loadLocalManifest,
     pickIndex: pickIndex,
+    fitZoom: fitZoom,
     resolveModel: resolveModel
   };
 
