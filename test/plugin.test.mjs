@@ -121,7 +121,7 @@ test('serves static avatars from /assets/malfoy without shadowing the frontend /
   const handler = routes.get('/assets/malfoy')
   assert.ok(handler, '缺少 /assets/malfoy prefix 路由')
   assert.equal(routes.get('/assets'), undefined, '/assets 不能被插件占用（那是前端自己的资源路径）')
-  for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-tease.webp', 'malfoy-shy.webp']) {
+  for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-tease.webp', 'malfoy-shy.webp', 'malfoy-black-front.webp', 'malfoy-black-back.webp']) {
     const res = await call(handler, 'GET', `/assets/malfoy/${file}`)
     assert.equal(res.status, 200, file)
     assert.equal(res.headers['content-type'], 'image/webp')
@@ -153,6 +153,8 @@ test('client script targets the new upstream site and 4.2 runtime', async () => 
   assert.ok(src.includes("name: '黑色礼裙'"), '换装动作未注册')
   assert.ok(src.includes("'/assets/malfoy/malfoy-tease.webp'"), '第三个动作图片路径缺失')
   assert.ok(src.includes("'/assets/malfoy/malfoy-shy.webp'"), '第四个动作图片路径缺失')
+  assert.ok(src.includes("'/assets/malfoy/malfoy-black-front.webp'"), '第五个动作图片路径缺失')
+  assert.ok(src.includes("'/assets/malfoy/malfoy-black-back.webp'"), '第六个动作图片路径缺失')
   assert.ok(src.includes('window.__bd2'), '自检钩子缺失')
 })
 

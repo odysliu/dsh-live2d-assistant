@@ -247,7 +247,9 @@
     { name: '墨绿礼裙', src: '/assets/malfoy/malfoy.webp' },
     { name: '黑色礼裙', src: '/assets/malfoy/malfoy-gown.webp' },
     { name: '得意浅笑', src: '/assets/malfoy/malfoy-tease.webp' },
-    { name: '垂眸含羞', src: '/assets/malfoy/malfoy-shy.webp' }
+    { name: '垂眸含羞', src: '/assets/malfoy/malfoy-shy.webp' },
+    { name: '黑礼裙正面', src: '/assets/malfoy/malfoy-black-front.webp' },
+    { name: '黑礼裙背面', src: '/assets/malfoy/malfoy-black-back.webp' }
   ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
