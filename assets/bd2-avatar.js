@@ -248,17 +248,16 @@
     { name: '黑色礼裙', src: '/assets/malfoy/malfoy-gown.webp' },
     { name: '得意浅笑', src: '/assets/malfoy/malfoy-tease.webp' },
     { name: '垂眸含羞', src: '/assets/malfoy/malfoy-shy.webp' },
-    { name: '黑礼裙正面', src: '/assets/malfoy/malfoy-black-front.webp' },
-    { name: '黑礼裙背面', src: '/assets/malfoy/malfoy-black-back.webp' },
-    { name: '2D校服正面', src: '/assets/malfoy/malfoy-2d-uniform-front.webp' },
-    { name: '2D校服正面·备选', src: '/assets/malfoy/malfoy-2d-uniform-front-alt.webp' },
-    { name: '2D校服背面', src: '/assets/malfoy/malfoy-2d-uniform-back.webp' },
-    { name: '神枪校服正面', src: '/assets/malfoy/malfoy-shenqiang-front.webp' },
-    { name: '神枪校服侧面', src: '/assets/malfoy/malfoy-shenqiang-side.webp' },
-    { name: 'ACG校服正面', src: '/assets/malfoy/malfoy-acg-uniform-front.webp' },
-    { name: 'ACG校服背面', src: '/assets/malfoy/malfoy-acg-uniform-back.webp' },
-    { name: '日常便装', src: '/assets/malfoy/malfoy-casual.webp' },
-    { name: '象牙婚纱', src: '/assets/malfoy/malfoy-wedding.webp' }
+    { name: '黑礼裙·正面', src: '/assets/malfoy/malfoy-v11-black-gown-front.webp' },
+    { name: '黑礼裙·背面', src: '/assets/malfoy/malfoy-v21-black-gown-back.webp' },
+    { name: '1930s黑礼服·半扎', src: '/assets/malfoy/malfoy-v37-black-gown-1930s-halfup.webp' },
+    { name: '1930s黑礼服·低马尾', src: '/assets/malfoy/malfoy-v38-black-gown-1930s-lowpony.webp' },
+    { name: '2D校服·回眸', src: '/assets/malfoy/malfoy-v14-2d-uniform-back.webp' },
+    { name: 'ACG校服·正面', src: '/assets/malfoy/malfoy-v17-acg-uniform-front.webp' },
+    { name: 'ACG校服·背面', src: '/assets/malfoy/malfoy-v25-acg-uniform-back.webp' },
+    { name: '蕾丝婚纱', src: '/assets/malfoy/malfoy-v20-lace-wedding.webp' },
+    { name: '蓝衬衫日常', src: '/assets/malfoy/malfoy-v26-casual.webp' },
+    { name: '1930s婚纱·低马尾', src: '/assets/malfoy/malfoy-v35-wedding-1930s-lowpony.webp' }
   ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
