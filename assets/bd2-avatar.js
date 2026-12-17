@@ -249,7 +249,15 @@
     { name: '得意浅笑', src: '/assets/malfoy/malfoy-tease.webp' },
     { name: '垂眸含羞', src: '/assets/malfoy/malfoy-shy.webp' },
     { name: '黑礼裙正面', src: '/assets/malfoy/malfoy-black-front.webp' },
-    { name: '黑礼裙背面', src: '/assets/malfoy/malfoy-black-back.webp' }
+    { name: '黑礼裙背面', src: '/assets/malfoy/malfoy-black-back.webp' },
+    { name: '2D校服正面', src: '/assets/malfoy/malfoy-2d-uniform-front.webp' },
+    { name: '2D校服背面', src: '/assets/malfoy/malfoy-2d-uniform-back.webp' },
+    { name: '神枪校服正面', src: '/assets/malfoy/malfoy-shenqiang-front.webp' },
+    { name: '神枪校服侧面', src: '/assets/malfoy/malfoy-shenqiang-side.webp' },
+    { name: 'ACG校服正面', src: '/assets/malfoy/malfoy-acg-uniform-front.webp' },
+    { name: 'ACG校服背面', src: '/assets/malfoy/malfoy-acg-uniform-back.webp' },
+    { name: '日常便装', src: '/assets/malfoy/malfoy-casual.webp' },
+    { name: '象牙婚纱', src: '/assets/malfoy/malfoy-wedding.webp' }
   ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
