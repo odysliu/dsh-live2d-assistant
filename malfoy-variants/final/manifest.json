@@ -1,0 +1,95 @@
+{
+ "kept_count": 10,
+ "items": [
+  {
+   "version": "v11",
+   "title": "01 黑礼服 · 正面 3/4",
+   "note": "初始现代版；高开衩、亮面缎、长手套、银腰带",
+   "ratio": 7.06,
+   "group": "01_black_gown",
+   "file": "final/01_black_gown/v11_black_gown_modern_front.png",
+   "original_file": "black-gown-2026-12-17/malfoy_v11_black_gown_front.png"
+  },
+  {
+   "version": "v14",
+   "title": "02 Shaula 2D 校服 · 回眸",
+   "note": "长发、长袍、黑丝袜",
+   "ratio": 6.62,
+   "group": "02_2d_uniform",
+   "file": "final/02_2d_uniform/v14_2d_uniform_back.png",
+   "original_file": "sets-02-05-2026-12-17/malfoy_v14_2d_uniform_back.png"
+  },
+  {
+   "version": "v17",
+   "title": "04 acg 校服 · 正面",
+   "note": "白衬衫、条纹领带、百褶裙、黑长袍",
+   "ratio": 7.33,
+   "group": "04_acg_uniform",
+   "file": "final/04_acg_uniform/v17_acg_uniform_front.png",
+   "original_file": "sets-02-05-2026-12-17/malfoy_v17_acg_uniform_front.png"
+  },
+  {
+   "version": "v20",
+   "title": "05 蕾丝婚纱",
+   "note": "高领蕾丝、泡泡袖、层叠裙摆",
+   "ratio": 7.39,
+   "group": "05_what_if_no_magic",
+   "file": "final/05_what_if_no_magic/v20_lace_wedding.png",
+   "original_file": "sets-02-05-2026-12-17/malfoy_v20_whatif_wedding.png"
+  },
+  {
+   "version": "v21",
+   "title": "v12 比例修正",
+   "note": "01 黑礼服背面；重出比例",
+   "ratio": 7.46,
+   "group": "01_black_gown",
+   "file": "final/01_black_gown/v21_black_gown_back_fix.png",
+   "original_file": "proportion-fix-2026-12-17/malfoy_v21_black_gown_back_fix.png"
+  },
+  {
+   "version": "v25",
+   "title": "v18 比例修正",
+   "note": "04 校服回眸；重出比例",
+   "ratio": 7.98,
+   "group": "04_acg_uniform",
+   "file": "final/04_acg_uniform/v25_acg_uniform_back_fix.png",
+   "original_file": "proportion-fix-2026-12-17/malfoy_v25_acg_uniform_back_fix.png"
+  },
+  {
+   "version": "v26",
+   "title": "v19 比例修正",
+   "note": "05 蓝衬衫日常；重出比例",
+   "ratio": 7.21,
+   "group": "05_what_if_no_magic",
+   "file": "final/05_what_if_no_magic/v26_whatif_casual_fix.png",
+   "original_file": "proportion-fix-2026-12-17/malfoy_v26_whatif_casual_fix.png"
+  },
+  {
+   "version": "v35",
+   "title": "05 1930s · 低马尾",
+   "note": "v33 换低马尾 + 长直发",
+   "ratio": 8.34,
+   "group": "05_what_if_no_magic",
+   "file": "final/05_what_if_no_magic/v35_wedding_1930s_lowpony.png",
+   "original_file": "classic-try-2026-12-17/malfoy_v35_wedding_1930s_lowpony.png"
+  },
+  {
+   "version": "v37",
+   "title": "01 1930s · 半扎公主头",
+   "note": "v28 + v34 发型；黑礼服",
+   "ratio": 7.89,
+   "group": "01_black_gown",
+   "file": "final/01_black_gown/v37_black_gown_1930s_halfup.png",
+   "original_file": "classic-try-2026-12-17/malfoy_v37_black_gown_v34hair.png"
+  },
+  {
+   "version": "v38",
+   "title": "01 1930s · 低马尾",
+   "note": "v30 + v35 发型；黑礼服",
+   "ratio": 8.68,
+   "group": "01_black_gown",
+   "file": "final/01_black_gown/v38_black_gown_1930s_lowpony.png",
+   "original_file": "classic-try-2026-12-17/malfoy_v38_black_gown_v35hair.png"
+  }
+ ]
+}
