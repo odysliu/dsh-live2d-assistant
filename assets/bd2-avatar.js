@@ -251,6 +251,7 @@
     { name: '黑礼裙正面', src: '/assets/malfoy/malfoy-black-front.webp' },
     { name: '黑礼裙背面', src: '/assets/malfoy/malfoy-black-back.webp' },
     { name: '2D校服正面', src: '/assets/malfoy/malfoy-2d-uniform-front.webp' },
+    { name: '2D校服正面·备选', src: '/assets/malfoy/malfoy-2d-uniform-front-alt.webp' },
     { name: '2D校服背面', src: '/assets/malfoy/malfoy-2d-uniform-back.webp' },
     { name: '神枪校服正面', src: '/assets/malfoy/malfoy-shenqiang-front.webp' },
     { name: '神枪校服侧面', src: '/assets/malfoy/malfoy-shenqiang-side.webp' },

@@ -121,7 +121,7 @@ test('serves static avatars from /assets/malfoy without shadowing the frontend /
   const handler = routes.get('/assets/malfoy')
   assert.ok(handler, '缺少 /assets/malfoy prefix 路由')
   assert.equal(routes.get('/assets'), undefined, '/assets 不能被插件占用（那是前端自己的资源路径）')
-  for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-tease.webp', 'malfoy-shy.webp', 'malfoy-black-front.webp', 'malfoy-black-back.webp', 'malfoy-2d-uniform-front.webp', 'malfoy-2d-uniform-back.webp', 'malfoy-shenqiang-front.webp', 'malfoy-shenqiang-side.webp', 'malfoy-acg-uniform-front.webp', 'malfoy-acg-uniform-back.webp', 'malfoy-casual.webp', 'malfoy-wedding.webp']) {
+  for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-tease.webp', 'malfoy-shy.webp', 'malfoy-black-front.webp', 'malfoy-black-back.webp', 'malfoy-2d-uniform-front.webp', 'malfoy-2d-uniform-back.webp', 'malfoy-shenqiang-front.webp', 'malfoy-shenqiang-side.webp', 'malfoy-acg-uniform-front.webp', 'malfoy-acg-uniform-back.webp', 'malfoy-casual.webp', 'malfoy-wedding.webp', 'malfoy-2d-uniform-front-alt.webp']) {
     const res = await call(handler, 'GET', `/assets/malfoy/${file}`)
     assert.equal(res.status, 200, file)
     assert.equal(res.headers['content-type'], 'image/webp')
@@ -157,6 +157,7 @@ test('client script targets the new upstream site and 4.2 runtime', async () => 
   assert.ok(src.includes("'/assets/malfoy/malfoy-black-back.webp'"), '第六个动作图片路径缺失')
   assert.ok(src.includes("'/assets/malfoy/malfoy-2d-uniform-front.webp'"), '2D 校服正面缺失')
   assert.ok(src.includes("'/assets/malfoy/malfoy-wedding.webp'"), '婚纱缺失')
+  assert.ok(src.includes("'/assets/malfoy/malfoy-2d-uniform-front-alt.webp'"), '2D校服正面备选缺失')
   assert.ok(src.includes('window.__bd2'), '自检钩子缺失')
 })
 
