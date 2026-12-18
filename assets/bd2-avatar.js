@@ -258,10 +258,14 @@
     { name: '蕾丝婚纱', src: '/assets/malfoy/malfoy-v20-lace-wedding.webp' },
     { name: '蓝衬衫日常', src: '/assets/malfoy/malfoy-v26-casual.webp' },
     { name: '1930s婚纱·低马尾', src: '/assets/malfoy/malfoy-v35-wedding-1930s-lowpony.webp' },
-    { name: '黑礼服·按心口', src: '/assets/malfoy/malfoy-v51-heart-side.webp' },
-    { name: '黑礼服·双手交叠', src: '/assets/malfoy/malfoy-v52-hands-lookdown.webp' },
-    { name: '黑礼服·旋转舞步', src: '/assets/malfoy/malfoy-v56-spin-turn-natural.webp' },
-    { name: '黑礼服·侧坐木椅', src: '/assets/malfoy/malfoy-v54-chair-tilt.webp' }
+    { name: 'Foyege黑礼服·母版', src: '/assets/malfoy/malfoy-v40-black-gown-match.webp' },
+    { name: 'Foyege黑礼服·抚耳坠', src: '/assets/malfoy/malfoy-v43-hand-earring.webp' },
+    { name: 'Foyege黑礼服·整理手套', src: '/assets/malfoy/malfoy-v45-glove.webp' },
+    { name: 'Foyege黑礼服·背身回望', src: '/assets/malfoy/malfoy-v48-back-upright.webp' },
+    { name: 'Foyege黑礼服·按心口', src: '/assets/malfoy/malfoy-v51-heart-side.webp' },
+    { name: 'Foyege黑礼服·双手交叠', src: '/assets/malfoy/malfoy-v52-hands-lookdown.webp' },
+    { name: 'Foyege黑礼服·侧坐木椅', src: '/assets/malfoy/malfoy-v54-chair-tilt.webp' },
+    { name: 'Foyege黑礼服·旋转舞步', src: '/assets/malfoy/malfoy-v56-spin-turn-natural.webp' }
   ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
