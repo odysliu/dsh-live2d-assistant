@@ -265,7 +265,10 @@
     { name: 'Foyege黑礼服·按心口', src: '/assets/malfoy/malfoy-v51-heart-side.webp' },
     { name: 'Foyege黑礼服·双手交叠', src: '/assets/malfoy/malfoy-v52-hands-lookdown.webp' },
     { name: 'Foyege黑礼服·侧坐木椅', src: '/assets/malfoy/malfoy-v54-chair-tilt.webp' },
-    { name: 'Foyege黑礼服·旋转舞步', src: '/assets/malfoy/malfoy-v56-spin-turn-natural.webp' }
+    { name: 'Foyege黑礼服·旋转舞步', src: '/assets/malfoy/malfoy-v56-spin-turn-natural.webp' },
+    { name: 'Foyege黑礼服·正面', src: '/assets/malfoy/malfoy-v60-front-strapless.webp' },
+    { name: 'Foyege黑礼服·背面', src: '/assets/malfoy/malfoy-v61-back.webp' },
+    { name: 'Foyege黑礼服·侧面', src: '/assets/malfoy/malfoy-v62-side.webp' }
   ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
