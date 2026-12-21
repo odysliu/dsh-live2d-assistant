@@ -18,6 +18,18 @@
 
 她的立绘是插件自带的本地资源，不依赖上游 BD2；她也不参与每日轮换——除非你从菜单里主动切走。
 
+![默认立绘 · 墨绿礼裙](docs/preview/hero.jpg)
+
+## 预览
+
+Foyege 黑礼服三视图（v60 / v61 / v62）：
+
+<p align="center">
+  <img src="docs/preview/v60-front.jpg" width="32%" alt="Foyege黑礼服·正面（v60）">
+  <img src="docs/preview/v61-back.jpg" width="32%" alt="Foyege黑礼服·背面（v61）">
+  <img src="docs/preview/v62-side.jpg" width="32%" alt="Foyege黑礼服·侧面（v62）">
+</p>
+
 ## 动作清单（17 套）
 
 | # | 动作 | 文件 | 来源 |
@@ -107,6 +119,15 @@ curl -s http://127.0.0.1:3080/assets/bd2-avatar.js | head -c 80
 初始形象是纯静态图片，不进 SpinePlayer：只吃 `state.bounds` 的比例做缩放，双击放大/拖拽/悬停菜单与动态角色一致；图片缺失时自动回退到当天角色。
 
 浏览器 devtools 里可用 `window.__bd2` 检查状态：`__bd2.roster().length`、`__bd2.staticActions.length`（当前动作数）、`__bd2.local()`（本地快照）、`__bd2.resolveModel('000101')`（`source` 会是 `local` 或 `remote`）。
+
+## 致谢
+
+马尔芙的形象与动作参考了多位创作者的同人作品，特此致谢：
+
+- **Foyege弗曳哥**（B 站）——Foyege 黑礼服系列（v40–v62）的黑色花叶蕾丝礼服、长手套、choker、低盘发等设定，参考了其马尔芙同人 PV（如《马尔芙小姐，我能请你共舞一曲吗？｜PV》《命运让他们彼此对立，也让他们彼此靠近｜上》）。
+- **沙拉shaula2**、**acg阿伦**、**meowsician3**——2D 校服、ACG 校服、蕾丝婚纱、蓝衬衫日常、1930s 婚纱等造型的参考。
+
+原作品的著作权归各位作者所有；本仓库中的立绘为个人向二创/生成参考，非官方素材。
 
 ## License
 
