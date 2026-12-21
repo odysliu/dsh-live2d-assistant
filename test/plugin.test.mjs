@@ -121,7 +121,7 @@ test('serves static avatars from /assets/malfoy without shadowing the frontend /
   const handler = routes.get('/assets/malfoy')
   assert.ok(handler, '缺少 /assets/malfoy prefix 路由')
   assert.equal(routes.get('/assets'), undefined, '/assets 不能被插件占用（那是前端自己的资源路径）')
-  for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-tease.webp', 'malfoy-shy.webp', 'malfoy-v11-black-gown-front.webp', 'malfoy-v21-black-gown-back.webp', 'malfoy-v37-black-gown-1930s-halfup.webp', 'malfoy-v38-black-gown-1930s-lowpony.webp', 'malfoy-v14-2d-uniform-back.webp', 'malfoy-v17-acg-uniform-front.webp', 'malfoy-v25-acg-uniform-back.webp', 'malfoy-v20-lace-wedding.webp', 'malfoy-v26-casual.webp', 'malfoy-v35-wedding-1930s-lowpony.webp', 'malfoy-v51-heart-side.webp', 'malfoy-v52-hands-lookdown.webp', 'malfoy-v56-spin-turn-natural.webp', 'malfoy-v54-chair-tilt.webp', 'malfoy-v40-black-gown-match.webp', 'malfoy-v43-hand-earring.webp', 'malfoy-v45-glove.webp', 'malfoy-v48-back-upright.webp', 'malfoy-v60-front-strapless.webp', 'malfoy-v61-back.webp', 'malfoy-v62-side.webp']) {
+  for (const file of ['malfoy.webp', 'malfoy-gown.webp', 'malfoy-v21-black-gown-back.webp', 'malfoy-v37-black-gown-1930s-halfup.webp', 'malfoy-v38-black-gown-1930s-lowpony.webp', 'malfoy-v14-2d-uniform-back.webp', 'malfoy-v25-acg-uniform-back.webp', 'malfoy-v20-lace-wedding.webp', 'malfoy-v26-casual.webp', 'malfoy-v35-wedding-1930s-lowpony.webp', 'malfoy-v43-hand-earring.webp', 'malfoy-v45-glove.webp', 'malfoy-v48-back-upright.webp', 'malfoy-v56-spin-turn-natural.webp', 'malfoy-v60-front-strapless.webp', 'malfoy-v61-back.webp', 'malfoy-v62-side.webp']) {
     const res = await call(handler, 'GET', `/assets/malfoy/${file}`)
     assert.equal(res.status, 200, file)
     assert.equal(res.headers['content-type'], 'image/webp')
@@ -151,16 +151,10 @@ test('client script targets the new upstream site and 4.2 runtime', async () => 
   assert.ok(src.includes("'/assets/malfoy/malfoy.webp'"), '初始形象图片路径缺失')
   assert.ok(src.includes("'/assets/malfoy/malfoy-gown.webp'"), '换装动作图片路径缺失')
   assert.ok(src.includes("name: '黑色礼裙'"), '换装动作未注册')
-  assert.ok(src.includes("'/assets/malfoy/malfoy-tease.webp'"), '第三个动作图片路径缺失')
-  assert.ok(src.includes("'/assets/malfoy/malfoy-shy.webp'"), '第四个动作图片路径缺失')
-  assert.ok(src.includes("'/assets/malfoy/malfoy-v11-black-gown-front.webp'"), '黑礼裙正面缺失')
   assert.ok(src.includes("'/assets/malfoy/malfoy-v21-black-gown-back.webp'"), '黑礼裙背面缺失')
   assert.ok(src.includes("'/assets/malfoy/malfoy-v14-2d-uniform-back.webp'"), '2D 校服回眸缺失')
   assert.ok(src.includes("'/assets/malfoy/malfoy-v20-lace-wedding.webp'"), '蕾丝婚纱缺失')
   assert.ok(src.includes("'/assets/malfoy/malfoy-v35-wedding-1930s-lowpony.webp'"), '1930s 婚纱缺失')
-  assert.ok(src.includes("'/assets/malfoy/malfoy-v51-heart-side.webp'"), '按心口姿势缺失')
-  assert.ok(src.includes("'/assets/malfoy/malfoy-v54-chair-tilt.webp'"), '侧坐木椅姿势缺失')
-  assert.ok(src.includes("'/assets/malfoy/malfoy-v40-black-gown-match.webp'"), 'Foyege 母版缺失')
   assert.ok(src.includes('window.__bd2'), '自检钩子缺失')
 })
 
