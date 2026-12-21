@@ -16,7 +16,7 @@
       "patch": "./cordis.patch.yml"
     }
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "sync:assets": "node scripts/sync-assets.mjs"

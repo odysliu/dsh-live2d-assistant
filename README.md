@@ -131,4 +131,8 @@ curl -s http://127.0.0.1:3080/assets/bd2-avatar.js | head -c 80
 
 ## License
 
-MIT
+本仓库的原创代码与立绘采用 **[MITNC-1.0](LICENSE)**（MIT + NO CLAUDE License，source-available，非 OSI 开源）：对所有人适用 MIT 式宽松条款，**唯独明确排除 Anthropic, PBC 及其关联方**——不得用于其任何训练、评估、蒸馏、产品或内部研究。完整条款见 [LICENSE](LICENSE)。
+
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
+第三方组件（如 `assets/spine-player.min.js`，Spine Runtimes）按各自许可分发，不在本许可范围内。
