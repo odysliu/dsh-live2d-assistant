@@ -13,15 +13,44 @@
 | **身份** | 马尔福家独女 · 斯莱特林纯血贵族 |
 | **外形** | 铂金长发、灰绿眼睛、墨绿丝绒礼裙 |
 | **性格** | 高傲毒舌、嘴硬心软——嘲讽说到一半会自己先脸红 |
-| **立绘** | `assets/malfoy/` 下 17 张：墨绿礼裙（默认）、黑色礼裙、黑礼裙·背面（v21）、1930s黑礼服·半扎（v37）、1930s黑礼服·低马尾（v38）、2D校服·回眸（v14）、ACG校服·背面（v25）、蕾丝婚纱（v20）、蓝衬衫日常（v26）、1930s婚纱·低马尾（v35）、Foyege黑礼服·抚耳坠（v43）、整理手套（v45）、背身回望（v48）、旋转舞步（v56）、正面（v60）、背面（v61）、侧面（v62） |
-| **动作** | 十七张本地静态立绘，悬停菜单或单击循环切换，带呼吸浮动与头肩辉光 |
+| **立绘** | `assets/malfoy/` 下 17 张本地静态立绘，见下方「动作清单」 |
+| **动作** | 十七个动作，悬停菜单或单击循环切换，带呼吸浮动与头肩辉光 |
 
 她的立绘是插件自带的本地资源，不依赖上游 BD2；她也不参与每日轮换——除非你从菜单里主动切走。
+
+## 动作清单（17 套）
+
+| # | 动作 | 文件 | 来源 |
+|---|---|---|---|
+| 1 | 墨绿礼裙（默认） | `malfoy.webp` | 初始立绘 |
+| 2 | 黑色礼裙 | `malfoy-gown.webp` | 初始立绘 |
+| 3 | 黑礼裙·背面 | `malfoy-v21-black-gown-back.webp` | v21（比例修正） |
+| 4 | 1930s黑礼服·半扎 | `malfoy-v37-black-gown-1930s-halfup.webp` | v37 |
+| 5 | 1930s黑礼服·低马尾 | `malfoy-v38-black-gown-1930s-lowpony.webp` | v38 |
+| 6 | 2D校服·回眸 | `malfoy-v14-2d-uniform-back.webp` | v14 |
+| 7 | ACG校服·背面 | `malfoy-v25-acg-uniform-back.webp` | v25（比例修正） |
+| 8 | 蕾丝婚纱 | `malfoy-v20-lace-wedding.webp` | v20 |
+| 9 | 蓝衬衫日常 | `malfoy-v26-casual.webp` | v26（比例修正） |
+| 10 | 1930s婚纱·低马尾 | `malfoy-v35-wedding-1930s-lowpony.webp` | v35 |
+| 11 | Foyege黑礼服·抚耳坠 | `malfoy-v43-hand-earring.webp` | v43 |
+| 12 | Foyege黑礼服·整理手套 | `malfoy-v45-glove.webp` | v45 |
+| 13 | Foyege黑礼服·背身回望 | `malfoy-v48-back-upright.webp` | v48 |
+| 14 | Foyege黑礼服·旋转舞步 | `malfoy-v56-spin-turn-natural.webp` | v56 |
+| 15 | Foyege黑礼服·正面 | `malfoy-v60-front-strapless.webp` | v60 |
+| 16 | Foyege黑礼服·背面 | `malfoy-v61-back.webp` | v61 |
+| 17 | Foyege黑礼服·侧面 | `malfoy-v62-side.webp` | v62 |
+
+### 新增 / 替换动作
+
+1. 把图放进 `assets/malfoy/`（`malfoy-*.webp`，统一 `alpha>12` 裁边、高 2440、WebP q92）
+2. 在 `assets/bd2-avatar.js` 的 `STATIC_ACTIONS` 里加一行 `{ name: '名称', src: '/assets/malfoy/文件.webp' }`
+3. 刷新页面即可生效，不需要重启 `dsh web`：`/assets/malfoy` 是动态前缀路由，客户端脚本按请求读盘；动作顺序就是数组顺序，菜单过长时可滚动
+
 
 ## 功能
 
 - 🖼️ **初始形象**：默认展示本地静态立绘（`assets/malfoy/malfoy.webp`，1061×2440，马尔芙），常驻角色列表第一位；从菜单切走后才会参与每日轮换
-- 👗 **换装/表情动作**：初始形象带十七个动作——墨绿礼裙 / 黑色礼裙 / 黑礼裙·背面（v21） / 1930s黑礼服·半扎（v37） / 1930s黑礼服·低马尾（v38） / 2D校服·回眸（v14） / ACG校服·背面（v25） / 蕾丝婚纱（v20） / 蓝衬衫日常（v26） / 1930s婚纱·低马尾（v35） / Foyege黑礼服·抚耳坠（v43） / Foyege黑礼服·整理手套（v45） / Foyege黑礼服·背身回望（v48） / Foyege黑礼服·旋转舞步（v56） / Foyege黑礼服·正面（v60） / Foyege黑礼服·背面（v61） / Foyege黑礼服·侧面（v62）（都在 `assets/malfoy/`），悬停菜单或单击循环切换，切角色再切回来会记住上次那套
+- 👗 **换装/表情动作**：初始形象带十七个动作（见「动作清单」），悬停菜单或单击循环切换，切角色再切回来会记住上次那套
 - 🎭 **每日轮换**：按本地日期确定当天角色，每天 0 点自动切换（当前 213 个角色，清单自动跟随上游）
 - 🖱️ **悬停菜单**：鼠标悬停显示「动作列表」和「角色列表」，可点击切换
 - 🎬 **动作切换**：单击角色循环切换动画
@@ -77,7 +106,7 @@ curl -s http://127.0.0.1:3080/assets/bd2-avatar.js | head -c 80
 
 初始形象是纯静态图片，不进 SpinePlayer：只吃 `state.bounds` 的比例做缩放，双击放大/拖拽/悬停菜单与动态角色一致；图片缺失时自动回退到当天角色。
 
-浏览器 devtools 里可用 `window.__bd2` 检查状态：`__bd2.roster().length`、`__bd2.local()`（本地快照）、`__bd2.resolveModel('000101')`（`source` 会是 `local` 或 `remote`）。
+浏览器 devtools 里可用 `window.__bd2` 检查状态：`__bd2.roster().length`、`__bd2.staticActions.length`（当前动作数）、`__bd2.local()`（本地快照）、`__bd2.resolveModel('000101')`（`source` 会是 `local` 或 `remote`）。
 
 ## License
 
