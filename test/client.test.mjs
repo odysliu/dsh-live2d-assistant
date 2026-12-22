@@ -84,7 +84,7 @@ test('local snapshot wins over the CDN', async () => {
   assert.equal(roster.length, 214, '初始形象 + 213 个上游角色')
   assert.equal(roster[0][0], 'malfoy', '初始形象必须排在菜单最上面')
   assert.equal(bd2.staticChar[0], 'malfoy')
-  assert.equal(bd2.staticActions.length, 17, '十七个动作：清理后保留')
+  assert.equal(bd2.staticActions.length, 18, '十八个动作：清理后 17 + 高领黑礼服')
   assert.equal(bd2.staticActions[0].src, '/assets/malfoy/malfoy.webp')
   assert.equal(bd2.staticActions[1].src, '/assets/malfoy/malfoy-gown.webp')
   assert.equal(bd2.staticActions[2].src, '/assets/malfoy/malfoy-v21-black-gown-back.webp')
@@ -102,6 +102,7 @@ test('local snapshot wins over the CDN', async () => {
   assert.equal(bd2.staticActions[14].src, '/assets/malfoy/malfoy-v60-front-strapless.webp')
   assert.equal(bd2.staticActions[15].src, '/assets/malfoy/malfoy-v61-back.webp')
   assert.equal(bd2.staticActions[16].src, '/assets/malfoy/malfoy-v62-side.webp')
+  assert.equal(bd2.staticActions[17].src, '/assets/malfoy/malfoy-v68-front-highneck.webp')
 
   const local = await bd2.loadLocalManifest()
   assert.equal(local.releaseId, 'r1')

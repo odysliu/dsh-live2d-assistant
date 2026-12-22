@@ -260,7 +260,8 @@
     { name: 'Foyege黑礼服·旋转舞步', src: '/assets/malfoy/malfoy-v56-spin-turn-natural.webp' },
     { name: 'Foyege黑礼服·正面', src: '/assets/malfoy/malfoy-v60-front-strapless.webp' },
     { name: 'Foyege黑礼服·背面', src: '/assets/malfoy/malfoy-v61-back.webp' },
-    { name: 'Foyege黑礼服·侧面', src: '/assets/malfoy/malfoy-v62-side.webp' }
+    { name: 'Foyege黑礼服·侧面', src: '/assets/malfoy/malfoy-v62-side.webp' },
+    { name: '高领黑礼服', src: '/assets/malfoy/malfoy-v68-front-highneck.webp' }
   ];
   var PANEL_W = 'clamp(240px, 24vw, 340px)';
 
